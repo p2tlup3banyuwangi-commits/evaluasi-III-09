@@ -167,6 +167,7 @@ export interface LaporanDetail {
   uid: string;
   pembukuan: string | null;
   status: string | null;
+  oleh: string | null;
   uploadedAt: string;
   bagian: BagianAp2t[];
   eis: EisParsed | null;

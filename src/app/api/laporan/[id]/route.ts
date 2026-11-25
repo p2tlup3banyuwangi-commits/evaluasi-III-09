@@ -111,6 +111,7 @@ export async function GET(_request: NextRequest, ctx: Ctx) {
     uid: l.uid,
     pembukuan: l.pembukuan,
     status: l.status,
+    oleh: l.oleh,
     uploadedAt: l.uploadedAt.toISOString(),
     bagian,
     eis,

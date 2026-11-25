@@ -145,6 +145,7 @@ export function Dashboard({ laporanList, targets, isAdmin, onRefresh }: Dashboar
           {detail && (
             <span className="hidden text-xs text-muted-foreground sm:inline">
               Diunggah {formatTanggal(detail.uploadedAt)}
+              {detail.oleh ? ` oleh ${detail.oleh}` : ""}
             </span>
           )}
           <Button variant="outline" size="sm" onClick={() => window.print()}>

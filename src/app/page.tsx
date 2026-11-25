@@ -3,30 +3,49 @@
 import { useCallback, useEffect, useState } from "react";
 import { Toaster, toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
-  LogIn,
   LogOut,
   Upload,
   Loader2,
   FileSpreadsheet,
   ShieldCheck,
   Target as TargetIcon,
+  Users,
+  Zap,
 } from "lucide-react";
-import { LoginDialog } from "@/components/portal/login-dialog";
+import { LoginScreen } from "@/components/portal/login-screen";
 import { UploadDialog } from "@/components/portal/upload-dialog";
 import { Dashboard } from "@/components/portal/dashboard";
 import { TargetDialog } from "@/components/portal/target-dialog";
+import { UsersDialog } from "@/components/portal/users-dialog";
 import { LaporanRingkas } from "@/lib/types";
-import { Zap } from "lucide-react";
+
+interface InfoUser {
+  nama: string;
+  role: "ADMIN" | "ULP";
+  ulp: string | null;
+  username: string;
+}
+
+interface StatusDb {
+  terhubung: boolean;
+  provider: string;
+  host?: string;
+  supabase: boolean;
+}
 
 export default function Home() {
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [user, setUser] = useState<InfoUser | null>(null);
   const [memuatAwal, setMemuatAwal] = useState(true);
   const [laporanList, setLaporanList] = useState<LaporanRingkas[]>([]);
   const [targets, setTargets] = useState<{ bulan: number; tahun: number; nilai: number }[]>([]);
-  const [loginOpen, setLoginOpen] = useState(false);
+  const [statusDb, setStatusDb] = useState<StatusDb | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [targetOpen, setTargetOpen] = useState(false);
+  const [usersOpen, setUsersOpen] = useState(false);
+
+  const isAdmin = user?.role === "ADMIN";
 
   const muatData = useCallback(async () => {
     try {
@@ -52,28 +71,72 @@ export default function Home() {
     try {
       const res = await fetch("/api/auth/me");
       const data = await res.json();
-      setIsAdmin(!!data.isAdmin);
+      setUser(data.login ? (data.user as InfoUser) : null);
     } catch {
-      setIsAdmin(false);
+      setUser(null);
+    }
+  }, []);
+
+  const muatStatusDb = useCallback(async () => {
+    try {
+      const res = await fetch("/api/db-status");
+      setStatusDb(await res.json());
+    } catch {
+      setStatusDb({ terhubung: false, provider: "-", supabase: false });
     }
   }, []);
 
   useEffect(() => {
     (async () => {
-      await Promise.all([cekAuth(), muatData(), muatTarget()]);
+      await Promise.all([cekAuth(), muatData(), muatTarget(), muatStatusDb()]);
       setMemuatAwal(false);
     })();
-  }, [cekAuth, muatData, muatTarget]);
+  }, [cekAuth, muatData, muatTarget, muatStatusDb]);
+
+  // Layar pemuatan awal
+  if (memuatAwal) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-gradient-to-br from-[#0b1b34] via-[#0f172a] to-[#133072]">
+        <div className="flex h-16 w-16 animate-pulse items-center justify-center rounded-2xl bg-[#FFD400] shadow-2xl shadow-amber-500/30">
+          <Zap className="h-9 w-9 text-[#0f172a]" fill="#0f172a" />
+        </div>
+        <p className="text-sm font-medium tracking-wide text-slate-300">
+          Memuat Dashboard Evaluasi TUL III-09...
+        </p>
+        <Toaster position="top-center" richColors />
+      </div>
+    );
+  }
+
+  // Belum login: tampilkan layar login layar penuh
+  if (!user) {
+    return (
+      <>
+        <LoginScreen
+          onSuccess={(u) => {
+            setUser(u);
+            muatData();
+            muatTarget();
+            muatStatusDb();
+            toast.success(`Selamat datang, ${u.nama}!`);
+          }}
+        />
+        <Toaster position="top-center" richColors />
+      </>
+    );
+  }
+
+  const adaLaporan = laporanList.length > 0;
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-100/70">
       <Toaster position="top-center" richColors />
 
       {/* Header */}
-      <header className="no-print bg-gradient-to-r from-[#0b1b34] via-[#0f172a] to-[#133072] text-white shadow-md">
+      <header className="no-print sticky top-0 z-40 bg-gradient-to-r from-[#0b1b34] via-[#0f172a] to-[#133072] text-white shadow-md">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#FFD400] shadow-inner">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FFD400] shadow-inner">
               <Zap className="h-7 w-7 text-[#0f172a]" fill="#0f172a" />
             </div>
             <div>
@@ -85,48 +148,69 @@ export default function Home() {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="hidden items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 md:inline-flex">
+              <span
+                className={`h-2 w-2 rounded-full ${statusDb?.terhubung ? "bg-emerald-400" : "bg-red-400"}`}
+              />
+              <span className="text-xs text-slate-200">
+                {statusDb?.terhubung
+                  ? statusDb.supabase
+                    ? "Supabase PostgreSQL"
+                    : "PostgreSQL Terhubung"
+                  : "DB Terputus"}
+              </span>
+            </span>
             {isAdmin ? (
               <>
                 <span className="hidden items-center gap-1 rounded-full bg-[#FFD400]/15 px-3 py-1 text-xs font-medium text-[#FFD400] sm:inline-flex">
-                  <ShieldCheck className="h-3.5 w-3.5" /> Mode Admin
+                  <ShieldCheck className="h-3.5 w-3.5" /> Admin
                 </span>
                 <Button
                   variant="outline"
-                  onClick={() => setTargetOpen(true)}
+                  size="sm"
+                  onClick={() => setUsersOpen(true)}
                   className="border-slate-600 bg-transparent text-slate-200 hover:bg-slate-800 hover:text-white"
                 >
-                  <TargetIcon className="mr-2 h-4 w-4" /> <span className="hidden sm:inline">Target</span>
-                </Button>
-                <Button
-                  onClick={() => setUploadOpen(true)}
-                  className="bg-[#FFD400] font-semibold text-[#0f172a] hover:bg-[#f1c800]"
-                >
-                  <Upload className="mr-2 h-4 w-4" /> Unggah Excel
+                  <Users className="mr-1.5 h-4 w-4" /> Pengguna
                 </Button>
                 <Button
                   variant="outline"
-                  onClick={async () => {
-                    await fetch("/api/auth/logout", { method: "POST" });
-                    setIsAdmin(false);
-                    toast.info("Anda telah keluar dari mode admin.");
-                  }}
+                  size="sm"
+                  onClick={() => setTargetOpen(true)}
                   className="border-slate-600 bg-transparent text-slate-200 hover:bg-slate-800 hover:text-white"
                 >
-                  <LogOut className="h-4 w-4" />
-                  <span className="hidden sm:inline">Keluar</span>
-                  <span className="sr-only">Keluar</span>
+                  <TargetIcon className="mr-1.5 h-4 w-4" /> Target
                 </Button>
               </>
             ) : (
-              <Button
-                variant="outline"
-                onClick={() => setLoginOpen(true)}
-                className="border-slate-600 bg-transparent text-slate-200 hover:bg-slate-800 hover:text-[#FFD400]"
-              >
-                <LogIn className="mr-2 h-4 w-4" /> Login Admin
-              </Button>
+              user.ulp && (
+                <span className="hidden items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-xs text-slate-200 sm:inline-flex">
+                  {user.ulp}
+                </span>
+              )
             )}
+            <Button
+              size="sm"
+              onClick={() => setUploadOpen(true)}
+              className="bg-[#FFD400] font-semibold text-[#0f172a] hover:bg-[#f1c800]"
+            >
+              <Upload className="mr-1.5 h-4 w-4" /> Unggah Excel
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                await fetch("/api/auth/logout", { method: "POST" });
+                setUser(null);
+                toast.info("Anda telah keluar.");
+              }}
+              className="border-slate-600 bg-transparent text-slate-200 hover:bg-slate-800 hover:text-white"
+            >
+              <LogOut className="h-4 w-4" />
+              <span className="hidden sm:inline">Keluar</span>
+              <span className="sr-only">Keluar</span>
+            </Button>
           </div>
         </div>
         <div className="h-1 w-full bg-[#FFD400]" />
@@ -134,11 +218,7 @@ export default function Home() {
 
       {/* Konten */}
       <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-5 sm:px-4">
-        {memuatAwal ? (
-          <div className="flex h-64 items-center justify-center">
-            <Loader2 className="h-8 w-8 animate-spin text-amber-500" />
-          </div>
-        ) : laporanList.length === 0 ? (
+        {!adaLaporan ? (
           /* Keadaan kosong */
           <div className="mx-auto max-w-2xl rounded-2xl border bg-white p-8 text-center shadow-sm">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-100">
@@ -154,28 +234,22 @@ export default function Home() {
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0f172a] text-xs font-bold text-[#FFD400]">
                   1
                 </span>
-                Masuk sebagai admin (tombol <span className="font-medium">Login Admin</span>,
-                password awal <span className="font-mono">admin123</span>).
-              </li>
-              <li className="flex gap-2">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0f172a] text-xs font-bold text-[#FFD400]">
-                  2
-                </span>
                 Klik <span className="font-medium">Unggah Excel</span> lalu pilih semua file laporan
                 bulan berjalan sekaligus (.xls / .xlsx).
               </li>
               <li className="flex gap-2">
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0f172a] text-xs font-bold text-[#FFD400]">
+                  2
+                </span>
+                Periksa hasil pembacaan &amp; validasi TOTAL = LPB + Pasca.
+              </li>
+              <li className="flex gap-2">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0f172a] text-xs font-bold text-[#FFD400]">
                   3
                 </span>
-                Periksa hasil pembacaan &amp; validasi TOTAL = LPB + Pasca, lalu simpan.
+                Simpan — dashboard evaluasi langsung terbentuk.
               </li>
             </ol>
-            {!isAdmin && (
-              <p className="mt-6 text-xs text-muted-foreground">
-                Pengunjung umum dapat melihat dashboard setelah admin mengunggah laporan.
-              </p>
-            )}
           </div>
         ) : (
           <Dashboard
@@ -197,25 +271,32 @@ export default function Home() {
             <Zap className="h-3.5 w-3.5 text-[#FFD400]" fill="#FFD400" />
             Dashboard Evaluasi TUL III-09 — Laporan Penjualan Tenaga Listrik
           </p>
-          <p>Validasi otomatis TOTAL = LPB + Pasca · Rekonsiliasi EIS TUL III-07</p>
+          <p className="flex items-center gap-2">
+            <span
+              className={`inline-block h-1.5 w-1.5 rounded-full ${statusDb?.terhubung ? "bg-emerald-400" : "bg-red-400"}`}
+            />
+            {statusDb?.terhubung
+              ? statusDb.supabase
+                ? "Database: Supabase (PostgreSQL)"
+                : "Database: PostgreSQL · Supabase-ready"
+              : "Database: terputus"}{" "}
+            · Validasi TOTAL = LPB + Pasca
+          </p>
         </div>
       </footer>
 
-      <LoginDialog
-        open={loginOpen}
-        onOpenChange={setLoginOpen}
-        onSuccess={() => {
-          setIsAdmin(true);
-          toast.success("Login berhasil. Anda sekarang mode admin.");
-        }}
-      />
       <UploadDialog open={uploadOpen} onOpenChange={setUploadOpen} onSaved={muatData} />
-      <TargetDialog
-        open={targetOpen}
-        onOpenChange={setTargetOpen}
-        onSaved={muatTarget}
-        tahunAwal={laporanList[0]?.tahun}
-      />
+      {isAdmin && (
+        <>
+          <TargetDialog
+            open={targetOpen}
+            onOpenChange={setTargetOpen}
+            onSaved={muatTarget}
+            tahunAwal={laporanList[0]?.tahun}
+          />
+          <UsersDialog open={usersOpen} onOpenChange={setUsersOpen} selfUsername={user.username} />
+        </>
+      )}
     </div>
   );
 }

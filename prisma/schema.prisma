@@ -3,8 +3,27 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql" // Supabase / PostgreSQL (lokal pakai embedded PostgreSQL)
   url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  ULP
+}
+
+// Pengguna portal: admin mengelola, ULP mengunggah & melihat
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  nama         String
+  role         Role     @default(ULP)
+  ulp          String? // nama unit ULP (untuk role ULP)
+  aktif        Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  @@index([role])
 }
 
 // Satu periode laporan bulanan (kumpulan file Excel TUL III-09 AP2T)
@@ -17,6 +36,7 @@ model Laporan {
   pembukuan  String?  // PLUS / MINUS
   status     String?  // Closing / dll
   catatan    String?
+  oleh       String?  // nama pengguna yang mengunggah
   uploadedAt DateTime @default(now())
   bagian     Bagian[]
   eis        Eis?

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { isAdminRequest } from "@/lib/auth";
+import { getSesiRequest } from "@/lib/auth";
 import { ParsedGroup } from "@/lib/types";
 
 /** GET daftar laporan (ringkas) untuk pilihan periode & tren */
@@ -57,11 +57,13 @@ function sanit(n: unknown): number | undefined {
   return isFinite(v) ? v : undefined;
 }
 
-/** POST simpan hasil parse (dari preview) */
+/** POST simpan hasil parse (dari preview). Admin maupun ULP yang sudah login. */
 export async function POST(request: NextRequest) {
-  if (!isAdminRequest(request)) {
-    return NextResponse.json({ error: "Hanya admin yang dapat mengunggah laporan." }, { status: 401 });
+  const sesi = getSesiRequest(request);
+  if (!sesi) {
+    return NextResponse.json({ error: "Silakan login terlebih dahulu untuk mengunggah laporan." }, { status: 401 });
   }
+  const pengunggah = await db.user.findUnique({ where: { id: sesi.userId } });
   let body: SimpanBody;
   try {
     body = await request.json();
@@ -96,6 +98,7 @@ export async function POST(request: NextRequest) {
           uid: g.uid || "-",
           pembukuan: g.pembukuan ?? null,
           status: g.status ?? null,
+          oleh: pengunggah?.nama ?? null,
           bagian: {
             create: g.bagian.slice(0, 12).map((b) => ({
               jenis: b.jenis,

@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAdminRequest } from "@/lib/auth";
+import { getSesiRequest } from "@/lib/auth";
 import { parseFiles } from "@/lib/parse-ap2t";
 
 export const maxDuration = 60;
 
-/** POST parse file Excel yang diunggah, tanpa menyimpan. Admin only. */
+/** POST parse file Excel yang diunggah, tanpa menyimpan. Login (admin/ULP) required. */
 export async function POST(request: NextRequest) {
-  if (!isAdminRequest(request)) {
-    return NextResponse.json({ error: "Hanya admin yang dapat mengunggah laporan." }, { status: 401 });
+  if (!getSesiRequest(request)) {
+    return NextResponse.json({ error: "Silakan login terlebih dahulu untuk mengunggah laporan." }, { status: 401 });
   }
 
   let form: FormData;
