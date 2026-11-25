@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "bun scripts/dev.ts",
+    "postinstall": "prisma generate",
     "build": "next build && cp -r .next/static .next/standalone/.next/ && cp -r public .next/standalone/",
+    "build:vercel": "next build",
     "start": "bun scripts/start.ts",
     "lint": "eslint .",
     "db:push": "prisma db push --accept-data-loss",

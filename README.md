@@ -40,14 +40,25 @@ Aplikasi memakai **Prisma + PostgreSQL**. Production direkomendasikan **Supabase
    DATABASE_URL="postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres"
    ```
 
-3. Terapkan skema ke Supabase:
+3. Terapkan skema ke Supabase — pilih **salah satu**:
+
+   **Opsi A — paste SQL (paling cepat, sekaligus membawa data Oktober):**
+
+   Buka **Supabase Dashboard → SQL Editor → New query**, isi dengan file
+   [`supabase/setup-dengan-data-oktober.sql`](supabase/setup-dengan-data-oktober.sql) lalu **Run**.
+   Satu file ini sudah berisi: skema tabel, akun `admin`/`ulp`/`ulp2`, dan seluruh data laporan **Oktober 2026**
+   (LPB + PASCA + TOTAL, Laporan 1 & 2, EIS) — persis sama dengan yang sudah tervalidasi di portal.
+   Versi skema saja (tanpa data) ada di [`supabase/schema.sql`](supabase/schema.sql).
+
+   **Opsi B — via Prisma (skema kosong):**
 
    ```bash
    bunx prisma db push
    ```
 
-4. Jalankan aplikasi. Saat login pertama, akun `admin` dibuat otomatis (password dari `ADMIN_PASSWORD`, default `admin123`), lalu buat akun ULP lewat menu **Pengguna**.
-5. Data lama yang sudah ada di sandbox bisa dipindah: arahkan `DATABASE_URL` ke Supabase lalu jalankan `bun scripts/import-oktober.ts` untuk impor ulang file Excel di folder `upload/`.
+   Lalu upload ulang file Excel lewat portal, atau pakai `bun scripts/import-oktober.ts`.
+
+4. Jalankan aplikasi. Saat login pertama, akun `admin` dibuat otomatis bila belum ada di database (password dari `ADMIN_PASSWORD`, default `admin123`), lalu buat akun ULP lewat menu **Pengguna**.
 
 > Sandbox preview ini memakai **PostgreSQL lokal (embedded)** sebagai stand-in — provider dan skema identik dengan Supabase, sehingga berpindah hanya mengganti `DATABASE_URL`. Server PostgreSQL lokal otomatis dinyalakan ulang bersama dev server (lihat `src/instrumentation.ts`).
 
@@ -101,3 +112,25 @@ Lalu di [vercel.com](https://vercel.com): **Import Project** → pilih repo → 
 > **Catatan**: di Vercel gunakan connection string **pooler Supabase (port 6543)**. Skema diterapkan sekali lewat `bunx prisma db push` dari komputer Anda.
 >
 > **Database di komputer sendiri (alternatif)**: jalankan `bun run build && bun run start` (port 3000) di komputer/VPS yang online, lalu ekspos via reverse proxy (Caddy/nginx) atau Cloudflare Tunnel. Bila memakai PostgreSQL lokal, backup dengan `pg_dump`.
+
+### Langkah lengkap Vercel + Supabase (5 menit)
+
+1. **Supabase** — buat project di [supabase.com](https://supabase.com) (gratis) → catat **database password**.
+2. **Run SQL** — Supabase → **SQL Editor** → paste `supabase/setup-dengan-data-oktober.sql` → **Run** → tabel terbentuk + data Oktober 2026 + akun siap pakai.
+3. **Ambil connection string** — Supabase → **Connect** → pilih *Connection pooler* (port `6543`) → salin URI.
+4. **GitHub** — push repo ini ke GitHub (`git push -u origin main`).
+5. **Vercel** — [vercel.com/new](https://vercel.com/new) → Import repo → **Environment Variables**:
+   | Nama | Nilai |
+   | ---- | ----- |
+   | `DATABASE_URL` | URI pooler Supabase dari langkah 3 |
+   | `ADMIN_PASSWORD` | password admin (default `admin123` — ganti!) |
+   | `ADMIN_SECRET` | string acak panjang, mis. hasil `openssl rand -hex 32` |
+6. **Deploy** — klik Deploy; build memakai `next build` (Prisma client otomatis di-generate saat `npm install` lewat `postinstall`).
+7. **Verifikasi** — buka URL Vercel → login `admin` / `admin123` → dashboard **Oktober 2026** langsung tampil dengan badge *Tervalidasi TOTAL = LPB + PASCA*.
+8. **Keamanan** — segera ganti password `admin` lewat menu **Pengguna → Reset password**, dan hapus/ubah akun contoh `ulp` bila tidak dipakai.
+
+> File `supabase/setup-dengan-data-oktober.sql` memuat hash password (scrypt) akun awal dan data laporan — aman untuk repo pribadi, tapi jangan bagikan repo publik sebelum mengganti password. Untuk deployment berikutnya cukup `supabase/schema.sql` (skema saja).
+
+### Dashboard HTML standalone
+
+`download/dashboard-tul-iii09-oktober.html` — versi satu file (tanpa server, tanpa CDN) dari dashboard evaluasi Oktober: bisa dibuka langsung di browser, dikirim via WhatsApp/email, ditempel ke Vercel sebagai halaman statis, atau dicetak ke PDF untuk bahan rapat review.

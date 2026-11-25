@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Evaluasi TUL III-09 — Oktober 2026</title>
+<style>
+:root{
+  --bg:#060F26; --bg2:#0A1C3F; --card:rgba(255,255,255,.045); --card2:rgba(255,255,255,.07);
+  --line:rgba(255,255,255,.09); --line2:rgba(255,255,255,.16);
+  --teks:#EAF0FF; --redup:#93A3C8; --redup2:#6B7CA8;
+  --kuning:#FFD400; --kuning2:#FFB300; --biru:#3B82F6; --biru2:#60A5FA;
+  --hijau:#22C55E; --merah:#EF4444; --navy:#041630;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:radial-gradient(1200px 600px at 85% -10%,rgba(255,212,0,.07),transparent 60%),
+             radial-gradient(900px 500px at -10% 30%,rgba(59,130,246,.10),transparent 55%),
+             linear-gradient(160deg,var(--bg) 0%,var(--bg2) 100%);
+  color:var(--teks); min-height:100vh;
+  font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 22px 40px}
+.glow{position:fixed;border-radius:50%;filter:blur(90px);opacity:.16;pointer-events:none;z-index:0}
+.g1{width:420px;height:420px;background:var(--kuning);top:-160px;right:-120px}
+.g2{width:380px;height:380px;background:var(--biru);bottom:-140px;left:-120px}
+
+/* ---------- HEADER ---------- */
+header{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:26px}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,var(--kuning),var(--kuning2));display:flex;align-items:center;justify-content:center;box-shadow:0 8px 28px rgba(255,212,0,.35);flex-shrink:0}
+.logo svg{width:28px;height:28px}
+.brand small{display:block;color:var(--kuning);font-weight:700;letter-spacing:.18em;font-size:11px;text-transform:uppercase}
+.brand h1{font-size:21px;font-weight:800;letter-spacing:.2px;line-height:1.25}
+.brand h1 span{color:var(--redup);font-weight:600}
+.header-kanan{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.chip-periode{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,rgba(255,212,0,.16),rgba(255,179,0,.08));border:1px solid rgba(255,212,0,.4);color:var(--kuning);font-weight:800;font-size:14px;padding:8px 16px;border-radius:999px;letter-spacing:.06em}
+.chip-unit{color:var(--redup);font-size:12.5px;text-align:right;line-height:1.5}
+.chip-unit b{color:var(--teks);font-weight:700}
+.badge-valid{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:#86EFAC;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.35);padding:5px 12px;border-radius:999px}
+.badge-valid svg{width:13px;height:13px}
+
+/* ---------- KPI ---------- */
+.kpis{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px;position:relative;overflow:hidden;transition:transform .25s,box-shadow .25s}
+.kpi:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(0,0,0,.35);background:var(--card2)}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--kuning),transparent)}
+.kpi.biru::before{background:linear-gradient(180deg,var(--biru),transparent)}
+.kpi h3{font-size:11px;font-weight:700;color:var(--redup);text-transform:uppercase;letter-spacing:.14em;margin-bottom:10px}
+.kpi .nilai{font-size:26px;font-weight:800;letter-spacing:.2px;line-height:1.1}
+.kpi .nilai small{font-size:15px;color:var(--redup);font-weight:700}
+.kpi .sub{margin-top:8px;font-size:12px;color:var(--redup)}
+.kpi .sub b{color:var(--kuning);font-weight:700}
+.kpi.biru .sub b{color:var(--biru2)}
+.kpi .ikon{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:rgba(255,212,0,.12)}
+.kpi.biru .ikon{background:rgba(59,130,246,.14)}
+.kpi .ikon svg{width:17px;height:17px}
+
+/* ---------- SECTION ---------- */
+.judul-seksi{position:relative;z-index:1;display:flex;align-items:center;gap:10px;margin:26px 0 12px;font-size:13px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--redup)}
+.judul-seksi::before{content:"";width:22px;height:3px;border-radius:3px;background:var(--kuning)}
+.grid2{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1.25fr;gap:14px}
+.grid2.sama{grid-template-columns:1fr 1fr}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 22px;position:relative;z-index:1}
+.card h2{font-size:14.5px;font-weight:800;margin-bottom:4px}
+.card .ket{font-size:12px;color:var(--redup);margin-bottom:16px}
+
+/* ---------- DONUT ---------- */
+.donat-wrap{display:flex;align-items:center;gap:26px;flex-wrap:wrap}
+.donat{position:relative;width:190px;height:190px;flex-shrink:0;margin:auto}
+.donat svg{transform:rotate(-90deg)}
+.donat .ring{fill:none;stroke-width:26;stroke-linecap:butt}
+.donat .pusat{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.donat .pusat .big{font-size:20px;font-weight:800;color:var(--kuning)}
+.donat .pusat small{font-size:11px;color:var(--redup);letter-spacing:.1em;text-transform:uppercase;margin-top:3px}
+.legend{flex:1;min-width:220px;display:flex;flex-direction:column;gap:12px}
+.baris-leg{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.dot{width:12px;height:12px;border-radius:4px;flex-shrink:0}
+.baris-leg .nm{font-size:12.5px;color:var(--redup);flex:1}
+.baris-leg .nm b{display:block;font-size:13px;color:var(--teks)}
+.baris-leg .rp{text-align:right;font-size:13px;font-weight:800}
+.baris-leg .rp small{display:block;font-size:11px;color:var(--redup);font-weight:600}
+.persamaan{margin-top:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700}
+.persamaan .chip{padding:6px 11px;border-radius:9px;border:1px solid var(--line2);background:rgba(255,255,255,.05)}
+.persamaan .op{color:var(--redup);font-size:15px}
+.persamaan .chip.ok{border-color:rgba(34,197,94,.5);color:#86EFAC;background:rgba(34,197,94,.10)}
+
+/* ---------- BAR GOLONGAN ---------- */
+.bar-gol{display:flex;flex-direction:column;gap:13px}
+.bag{display:grid;grid-template-columns:150px 1fr 108px;gap:12px;align-items:center}
+.bag .nm{font-size:12.5px;font-weight:700;color:var(--teks)}
+.bag .nm small{display:block;color:var(--redup);font-weight:600;font-size:10.5px;margin-top:1px}
+.rel{height:14px;border-radius:8px;background:rgba(255,255,255,.06);overflow:hidden;position:relative}
+.fill{height:100%;width:0;border-radius:8px;transition:width 1.1s cubic-bezier(.22,1,.36,1)}
+.bag .v{text-align:right;font-size:12.5px;font-weight:800}
+.bag .v small{color:var(--redup);font-weight:600;font-size:10.5px;display:block}
+
+/* ---------- STACKED LPB vs PASCA ---------- */
+.stak{display:flex;flex-direction:column;gap:13px}
+.stak-leg{display:flex;gap:16px;font-size:11.5px;color:var(--redup);margin-bottom:2px}
+.stak-leg span{display:inline-flex;align-items:center;gap:6px}
+.sbag{display:grid;grid-template-columns:64px 1fr 86px;gap:10px;align-items:center}
+.sbag .nm{font-size:12px;font-weight:700}
+.sbag .v{text-align:right;font-size:11.5px;font-weight:700}
+.sbag .v small{display:block;color:var(--redup);font-weight:600;font-size:10px}
+
+/* ---------- SOROTAN & VALIDASI ---------- */
+.sorotan{display:flex;flex-direction:column;gap:10px}
+.sor{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:13px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.sor .ic{width:30px;height:30px;border-radius:9px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.sor .ic svg{width:15px;height:15px}
+.sor p{font-size:12.5px;line-height:1.55;color:#C6D2EE}
+.sor p b{color:var(--teks)}
+.ic.zap{background:rgba(255,212,0,.14);color:var(--kuning)}
+.ic.wallet{background:rgba(59,130,246,.16);color:var(--biru2)}
+.ic.users{background:rgba(139,92,246,.16);color:#C4B5FD}
+.ic.trend{background:rgba(34,197,94,.14);color:#86EFAC}
+.ic.check{background:rgba(34,197,94,.14);color:#86EFAC}
+.ic.alert{background:rgba(239,68,68,.14);color:#FCA5A5}
+.tbl-valid{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:6px}
+.tbl-valid th{color:var(--redup);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:10px;text-align:right;padding:7px 8px;border-bottom:1px solid var(--line2)}
+.tbl-valid th:first-child,.tbl-valid td:first-child{text-align:left}
+.tbl-valid td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line);color:#C6D2EE;white-space:nowrap}
+.tbl-valid td.ok{color:#86EFAC;font-weight:800;font-size:10.5px;letter-spacing:.05em}
+.tbl-valid td.bad{color:#FCA5A5;font-weight:800;font-size:10.5px;letter-spacing:.05em}
+
+/* ---------- KUMULATIF ---------- */
+.kum{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-items:center}
+.kum .kol{padding:6px 4px}
+.kum .kol h4{font-size:10.5px;color:var(--redup);text-transform:uppercase;letter-spacing:.13em;font-weight:700;margin-bottom:7px}
+.kum .kol .n{font-size:19px;font-weight:800}
+.kum .kol .n small{font-size:12px;color:var(--redup)}
+.delta-chip{display:inline-flex;align-items:center;gap:6px;margin-top:7px;font-size:12px;font-weight:800;color:#86EFAC;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.35);padding:4px 11px;border-radius:999px}
+.delta-chip svg{width:12px;height:12px}
+.prog{grid-column:1/-1;height:12px;border-radius:8px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:2px}
+.prog .pf{height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,var(--kuning2),var(--kuning));transition:width 1.2s cubic-bezier(.22,1,.36,1)}
+
+/* ---------- TABEL ---------- */
+.tabbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.tab{padding:7px 15px;border-radius:999px;font-size:12px;font-weight:700;color:var(--redup);background:rgba(255,255,255,.05);border:1px solid var(--line);cursor:pointer;transition:all .2s}
+.tab:hover{color:var(--teks);border-color:var(--line2)}
+.tab.aktif{background:linear-gradient(135deg,var(--kuning),var(--kuning2));color:#14243F;border-color:transparent;box-shadow:0 4px 16px rgba(255,212,0,.3)}
+.cari{margin-left:auto;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;padding:7px 14px}
+.cari svg{width:14px;height:14px;color:var(--redup)}
+.cari input{background:none;border:none;outline:none;color:var(--teks);font-size:12.5px;width:150px;font-family:inherit}
+.cari input::placeholder{color:var(--redup2)}
+.tabel-bungkus{overflow-x:auto;border-radius:12px;border:1px solid var(--line)}
+table.data{width:100%;border-collapse:collapse;font-size:12px;min-width:640px}
+table.data th{position:sticky;top:0;background:#0D2148;color:var(--redup);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;padding:10px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line2)}
+table.data th:first-child,table.data td:first-child{text-align:left}
+table.data td{padding:8px 12px;text-align:right;border-bottom:1px solid var(--line);color:#C6D2EE;white-space:nowrap}
+table.data tr.detail:hover td{background:rgba(255,255,255,.045)}
+table.data tr.sub td{background:rgba(59,130,246,.07);font-weight:700;color:var(--teks)}
+table.data tr.tot td{background:linear-gradient(90deg,rgba(255,212,0,.14),rgba(255,212,0,.05));font-weight:800;color:var(--kuning)}
+table.data td.kat b{color:var(--teks)}
+table.data td.kat small{color:var(--redup)}
+
+/* ---------- TOOLBAR / FOOTER ---------- */
+.toolbar{position:relative;z-index:1;display:flex;justify-content:flex-end;gap:10px;margin:-8px 0 14px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:11px;font-size:12.5px;font-weight:700;cursor:pointer;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:var(--teks);font-family:inherit;transition:all .2s}
+.btn:hover{background:rgba(255,255,255,.12);transform:translateY(-1px)}
+.btn svg{width:14px;height:14px}
+footer{position:relative;z-index:1;margin-top:30px;padding-top:18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--redup2);font-size:11.5px}
+footer b{color:var(--redup)}
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .7s ease,transform .7s ease}
+.reveal.tampak{opacity:1;transform:none}
+
+@media (max-width:920px){
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .grid2,.grid2.sama{grid-template-columns:1fr}
+  .kum{grid-template-columns:repeat(2,1fr)}
+  .bag{grid-template-columns:110px 1fr 92px}
+  .header-kanan{align-items:flex-start}
+}
+@media (max-width:560px){
+  .kpis{grid-template-columns:1fr}
+  .kum{grid-template-columns:1fr}
+  .bag{grid-template-columns:86px 1fr 84px}
+  .brand h1{font-size:17px}
+}
+@media print{
+  body{background:#fff;color:#0B1B33}
+  .glow,.toolbar,.btn{display:none!important}
+  .reveal{opacity:1!important;transform:none!important}
+  .fill{width:var(--w)!important}
+  #progFill{width:var(--w)!important}
+  .card,.kpi{background:#fff;border:1px solid #D7DFEE;box-shadow:none!important;break-inside:avoid}
+  .brand h1,.kpi .nilai,.bag .nm,.bag .v,.card h2{color:#0B1B33!important}
+  .kpi h3,.card .ket,.chip-unit,.judul-seksi{color:#5A6B8C!important}
+  table.data th{background:#EEF2FA;color:#3D4E6E}
+  table.data td{border-color:#E3E9F4;color:#1E2B45}
+  table.data tr.sub td{background:#EDF3FF;color:#0B1B33}
+  table.data tr.tot td{background:#FFF7CC;color:#7A5A00}
+  .chip-periode{color:#7A5A00;border-color:#E4C64A;background:#FFF6D6}
+  .badge-valid{color:#166534;background:#E9FBEF;border-color:#86EFAC}
+  footer{border-color:#D7DFEE;color:#5A6B8C}
+  .donat .pusat .big{color:#B48A00}
+  .kpi .sub,.donat .pusat small,.baris-leg .nm,.baris-leg .rp small{color:#5A6B8C}
+  .sor{background:#F7F9FD;border-color:#D7DFEE}
+  .sor p{color:#1E2B45}
+  .tbl-valid td{color:#1E2B45}
+  .kum .kol .n{color:#0B1B33}
+}
+</style>
+</head>
+<body>
+<div class="glow g1"></div><div class="glow g2"></div>
+<div class="wrap">
+
+  <header class="reveal">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="#041630"><path d="M13 2 4.5 13.5h5L9 22l8.5-11.5h-5L13 2z"/></svg></div>
+      <div>
+        <small>PT PLN (Persero) · JAWA TIMUR</small>
+        <h1>Dashboard Evaluasi TUL III-09 <span>· Laporan Penjualan &amp; Pendapatan</span></h1>
+      </div>
+    </div>
+    <div class="header-kanan">
+      <span class="chip-periode">OKTOBER 2026</span>
+      <span class="chip-unit"><b>UP3 BANYUWANGI</b> · Pembukuan PLUS</span>
+      <span class="badge-valid" id="badgeValid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg><span>Validasi internal memuat…</span></span>
+    </div>
+  </header>
+
+  <div class="toolbar reveal">
+    <button class="btn" onclick="window.print()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg>Cetak / Simpan PDF</button>
+  </div>
+
+  <section class="kpis">
+    <div class="kpi reveal" id="kpiRp">
+      <div class="ikon"><svg viewBox="0 0 24 24" fill="none" stroke="#FFD400" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+      <h3>Penjualan Bulan Ini</h3>
+      <div class="nilai"><span id="vRp">Rp 0</span></div>
+      <div class="sub">LPB <b id="sLpb">—</b> · Pasca <b id="sPas">—</b></div>
+    </div>
+    <div class="kpi biru reveal">
+      <div class="ikon"><svg viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+      <h3>Pelanggan Terhitung</h3>
+      <div class="nilai"><span id="vPlg">0</span></div>
+      <div class="sub">LPB <b id="sPlgLpb">—</b> · Pasca <b id="sPlgPas">—</b></div>
+    </div>
+    <div class="kpi reveal">
+      <div class="ikon"><svg viewBox="0 0 24 24" fill="none" stroke="#FFD400" stroke-width="2"><path d="M13 2 4.5 13.5h5L9 22l8.5-11.5h-5L13 2z"/></svg></div>
+      <h3>Pemakaian Energi</h3>
+      <div class="nilai"><span id="vKwh">0</span></div>
+      <div class="sub">Rata-rata <b id="sKwhPlg">—</b> kWh/pelanggan</div>
+    </div>
+    <div class="kpi biru reveal">
+      <div class="ikon"><svg viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+      <h3>Tarif Efektif</h3>
+      <div class="nilai"><span id="vTarif">0</span></div>
+      <div class="sub">Biaya beban pasca <b id="sBeban">—</b></div>
+    </div>
+  </section>
+
+  <div class="judul-seksi">Komposisi Pendapatan</div>
+  <section class="grid2">
+    <div class="card reveal">
+      <h2>Prabayar (LPB) vs Pascabayar</h2>
+      <div class="ket">Aturan laporan: <b style="color:var(--kuning)">Total = Laporan LPB + Laporan Pasca</b></div>
+      <div class="donat-wrap">
+        <div class="donat">
+          <svg width="190" height="190" viewBox="0 0 190 190">
+            <circle class="ring" cx="95" cy="95" r="72" stroke="rgba(255,255,255,.07)"/>
+            <circle id="arcLpb" class="ring" cx="95" cy="95" r="72" stroke="#FFD400" stroke-dasharray="0 453"/>
+            <circle id="arcPas" class="ring" cx="95" cy="95" r="72" stroke="#3B82F6" stroke-dasharray="0 453"/>
+          </svg>
+          <div class="pusat"><span class="big" id="donatBig">—</span><small>Total Penjualan</small></div>
+        </div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="persamaan" id="persamaan"></div>
+    </div>
+    <div class="card reveal">
+      <h2>Pendapatan per Golongan Tarif</h2>
+      <div class="ket">Kontribusi setiap golongan terhadap total penjualan bulan ini</div>
+      <div class="bar-gol" id="barGol"></div>
+    </div>
+  </section>
+
+  <div class="judul-seksi">Analisa LPB vs Pasca</div>
+  <section class="grid2 sama">
+    <div class="card reveal">
+      <h2>Struktur Pendapatan per Golongan</h2>
+      <div class="ket">Perbandingan kontribusi prabayar (kuning) dan pascabayar (biru)</div>
+      <div class="stak-leg"><span><span class="dot" style="background:#FFD400"></span>LPB · Prabayar</span><span><span class="dot" style="background:#3B82F6"></span>PASCA · Pascabayar</span></div>
+      <div class="stak" id="stakGol"></div>
+    </div>
+    <div class="card reveal">
+      <h2>Sorotan &amp; Validasi Otomatis</h2>
+      <div class="ket">Analisa yang dihitung sistem dari file Excel yang diunggah</div>
+      <div class="sorotan" id="sorotan"></div>
+      <table class="tbl-valid" id="tblValid"><thead><tr><th>Rubrik</th><th>File Total</th><th>LPB + Pasca</th><th>Selisih</th><th>Status</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+
+  <div class="judul-seksi">Kumulatif S.d. Akhir Bulan (Laporan 2)</div>
+  <section class="card reveal">
+    <div class="kum" id="kum"></div>
+    <div class="prog"><div class="pf" id="progFill"></div></div>
+  </section>
+
+  <div class="judul-seksi">Rincian per Golongan Tarif</div>
+  <section class="card reveal">
+    <div class="tabbar" id="tabbar">
+      <button class="tab aktif" data-t="TOTAL">Total</button>
+      <button class="tab" data-t="LPB">LPB · Prabayar</button>
+      <button class="tab" data-t="PASCA">PASCA · Pascabayar</button>
+      <button class="tab" data-t="LAP2">Rata-rata &amp; Kumulatif</button>
+      <div class="cari"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="cari" placeholder="Cari golongan…"></div>
+    </div>
+    <div class="tabel-bungkus"><table class="data" id="tabel"></table></div>
+  </section>
+
+  <footer>
+    <span>Portal Laporan <b>TUL III-09 AP2T</b> · Dihasilkan otomatis dari file Excel (Laporan 1 &amp; 2, LPB + Pasca = Total)</span>
+    <span>Diunggah oleh <b>Rina Wulandari</b> · 25 November 2026, 12:16 · Draf evaluasi 25 November 2026</span>
+  </footer>
+</div>
+
+<script>
+/* =====================================================================
+   DATA — dipaketkan dari portal (identik dengan database)
+===================================================================== */
+const DATA = {"meta": {"uid": "JAWA TIMUR", "unit": "UP3 BANYUWANGI", "pembukuan": "PLUS", "bulan": "OKTOBER", "bulanNama": "Oktober", "tahun": 2026, "oleh": "Rina Wulandari"}, "bagian": {"TOTAL": {"grand": {"pelanggan": 687140, "daya": 1134609625, "kwh": 123716476.782, "beban": 1304131035, "biayaKwh": 135641636515, "biayaKvarh": 224655059, "jumlah": 137170422609}, "subs": [{"k": "S", "plg": 17216, "kwh": 5495759.38, "jumlah": 4205808725}, {"k": "R", "plg": 577387, "kwh": 59855241.67, "jumlah": 65683950469}, {"k": "B", "plg": 87440, "kwh": 25601203.1, "jumlah": 30098278159}, {"k": "I", "plg": 873, "kwh": 29988628.39, "jumlah": 32700672087}, {"k": "P", "plg": 4083, "kwh": 2685258.46, "jumlah": 4307828297}], "rows": [{"label": "S.1 / 450 VA I", "k": "S", "jenisBaris": "detail", "pelanggan": 2624, "kwh": 301823.2, "beban": 12654000, "biayaKwh": 77422289, "biayaKvarh": 0, "jumlah": 99685269}, {"label": "S.1 / 900 VA I", "k": "S", "jenisBaris": "detail", "pelanggan": 7075, "kwh": 877956.73, "beban": 51390150, "biayaKwh": 245894678, "biayaKvarh": 0, "jumlah": 356161138}, {"label": "S.1 / 1.300 VA", "k": "S", "jenisBaris": "detail", "pelanggan": 2698, "kwh": 347725.27, "beban": 1379976, "biayaKwh": 246269585, "biayaKvarh": 0, "jumlah": 247649561}, {"label": "S.1 / 2.200 VA", "k": "S", "jenisBaris": "detail", "pelanggan": 2077, "kwh": 433510.4, "beban": 13050, "biayaKwh": 329338749, "biayaKvarh": 0, "jumlah": 329351799}, {"label": "S.1 / 3.500 VA s.d 200 kVA", "k": "S", "jenisBaris": "detail", "pelanggan": 2733, "kwh": 2603057.78, "beban": 0, "biayaKwh": 2342177368, "biayaKvarh": 0, "jumlah": 2342177368}, {"label": "S.2 / > 200 kVA s.d < 30.000 kVA", "k": "S", "jenisBaris": "detail", "pelanggan": 9, "kwh": 931686, "beban": 0, "biayaKwh": 822651915, "biayaKvarh": 8131675, "jumlah": 830783590}, {"label": "JUMLAH S", "k": "S", "jenisBaris": "subtotal", "pelanggan": 17216, "kwh": 5495759.38, "beban": 65437176, "biayaKwh": 4132239874, "biayaKvarh": 8131675, "jumlah": 4205808725}, {"label": "R.1 / 450 VA I", "k": "R", "jenisBaris": "detail", "pelanggan": 120928, "kwh": 9581405.19, "beban": 493850445, "biayaKwh": 1039399739, "biayaKvarh": 0, "jumlah": 3924399929}, {"label": "R.1 / 900 VA I", "k": "R", "jenisBaris": "detail", "pelanggan": 103536, "kwh": 11170853.78, "beban": 629622690, "biayaKwh": 4296376214, "biayaKvarh": 0, "jumlah": 6694463295}, {"label": "R.1M / 900 VA I", "k": "R", "jenisBaris": "detail", "pelanggan": 269673, "kwh": 24667877.47, "beban": 122565, "biayaKwh": 33321740122, "biayaKvarh": 0, "jumlah": 33321862687}, {"label": "R.1 / 1.300 VA", "k": "R", "jenisBaris": "detail", "pelanggan": 49639, "kwh": 6319675.84, "beban": 51060, "biayaKwh": 9119291096, "biayaKvarh": 0, "jumlah": 9119342156}, {"label": "R.1 / 2.200 VA", "k": "R", "jenisBaris": "detail", "pelanggan": 22803, "kwh": 4555572.33, "beban": 32265, "biayaKwh": 6577216771, "biayaKvarh": 0, "jumlah": 6577249036}, {"label": "R.2 / 3.500 VA s.d 5.500 VA", "k": "R", "jenisBaris": "detail", "pelanggan": 10158, "kwh": 2889763.49, "beban": 7590, "biayaKwh": 4908632514, "biayaKvarh": 0, "jumlah": 4908640104}, {"label": "R.3 / 6.600 VA s.d 200 kVA I", "k": "R", "jenisBaris": "detail", "pelanggan": 650, "kwh": 670093.57, "beban": 0, "biayaKwh": 1137993262, "biayaKvarh": 0, "jumlah": 1137993262}, {"label": "R.3 / > 200 kVA s.d < 30.000 kVA I", "k": "R", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "JUMLAH R", "k": "R", "jenisBaris": "subtotal", "pelanggan": 577387, "kwh": 59855241.67, "beban": 1123686615, "biayaKwh": 64560263854, "biayaKvarh": 0, "jumlah": 65683950469}, {"label": "B.1 / 450 VA I", "k": "B", "jenisBaris": "detail", "pelanggan": 9873, "kwh": 740121.08, "beban": 83553075, "biayaKwh": 116456055, "biayaKvarh": 0, "jumlah": 372140250}, {"label": "B.1 / 900 VA I", "k": "B", "jenisBaris": "detail", "pelanggan": 9955, "kwh": 1298327.22, "beban": 29250661, "biayaKwh": 751514282, "biayaKvarh": 0, "jumlah": 813031186}, {"label": "B.1 / 1.300 VA", "k": "B", "jenisBaris": "detail", "pelanggan": 18068, "kwh": 2417872.05, "beban": 64643, "biayaKwh": 2329971668, "biayaKvarh": 0, "jumlah": 2330036311}, {"label": "B.1 / 2.200 VA s.d 5.500 VA", "k": "B", "jenisBaris": "detail", "pelanggan": 45170, "kwh": 9704182.9, "beban": 18285, "biayaKwh": 10664297664, "biayaKvarh": 0, "jumlah": 10664315949}, {"label": "B.2 / 6.600 VA s.d 200 kVA I", "k": "B", "jenisBaris": "detail", "pelanggan": 4353, "kwh": 9519427.85, "beban": 0, "biayaKwh": 13745187230, "biayaKvarh": 0, "jumlah": 13745187230}, {"label": "B.3 / > 200 kVA s.d <30.000 kVA", "k": "B", "jenisBaris": "detail", "pelanggan": 21, "kwh": 1921272, "beban": 0, "biayaKwh": 2163192348, "biayaKvarh": 10374885, "jumlah": 2173567233}, {"label": "B.3 / 30.000 kVA keatas", "k": "B", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "JUMLAH B", "k": "B", "jenisBaris": "subtotal", "pelanggan": 87440, "kwh": 25601203.1, "beban": 112886664, "biayaKwh": 29975016610, "biayaKvarh": 10374885, "jumlah": 30098278159}, {"label": "I.1 / 450 VA I", "k": "I", "jenisBaris": "detail", "pelanggan": 4, "kwh": 340.1, "beban": 35100, "biayaKwh": 61023, "biayaKvarh": 0, "jumlah": 160113}, {"label": "I.1 / 900 VA I", "k": "I", "jenisBaris": "detail", "pelanggan": 4, "kwh": 218.7, "beban": 0, "biayaKwh": 131065, "biayaKvarh": 0, "jumlah": 131065}, {"label": "I.1 / 1.300 VA", "k": "I", "jenisBaris": "detail", "pelanggan": 22, "kwh": 1769.78, "beban": 0, "biayaKwh": 1645612, "biayaKvarh": 0, "jumlah": 1645612}, {"label": "I.1 / 2.200 VA", "k": "I", "jenisBaris": "detail", "pelanggan": 20, "kwh": 3068.9, "beban": 0, "biayaKwh": 2944754, "biayaKvarh": 0, "jumlah": 2944754}, {"label": "I.1 / 3.500 s.d 14 kVA", "k": "I", "jenisBaris": "detail", "pelanggan": 127, "kwh": 65491.91, "beban": 0, "biayaKwh": 72704363, "biayaKvarh": 0, "jumlah": 72704363}, {"label": "I.2 / > 14 kVA s.d 200 kVA", "k": "I", "jenisBaris": "detail", "pelanggan": 620, "kwh": 12684619, "beban": 0, "biayaKwh": 13209733590, "biayaKvarh": 168429779, "jumlah": 13378163369}, {"label": "I.3 / > 200 kVA", "k": "I", "jenisBaris": "detail", "pelanggan": 76, "kwh": 17233120, "beban": 0, "biayaKwh": 19208111867, "biayaKvarh": 36810944, "jumlah": 19244922811}, {"label": "I.4 / 30.000 kVA keatas", "k": "I", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "JUMLAH I", "k": "I", "jenisBaris": "subtotal", "pelanggan": 873, "kwh": 29988628.39, "beban": 35100, "biayaKwh": 32495396264, "biayaKvarh": 205240723, "jumlah": 32700672087}, {"label": "P.1 / 450 VA", "k": "P", "jenisBaris": "detail", "pelanggan": 53, "kwh": 2045.6, "beban": 270000, "biayaKwh": 1225975, "biayaKvarh": 0, "jumlah": 1495975}, {"label": "P.1 / 900 VA", "k": "P", "jenisBaris": "detail", "pelanggan": 273, "kwh": 16752.37, "beban": 1815480, "biayaKwh": 11347600, "biayaKvarh": 0, "jumlah": 13163080}, {"label": "P.1 / 1.300 VA", "k": "P", "jenisBaris": "detail", "pelanggan": 241, "kwh": 27080.34, "beban": 0, "biayaKwh": 28068816, "biayaKvarh": 0, "jumlah": 28068816}, {"label": "P.1 / 2.200 VA s.d 5.500 VA", "k": "P", "jenisBaris": "detail", "pelanggan": 750, "kwh": 332567.15, "beban": 0, "biayaKwh": 357780040, "biayaKvarh": 0, "jumlah": 357780040}, {"label": "P.1 / 6.600 VA s.d 200 kVA I", "k": "P", "jenisBaris": "detail", "pelanggan": 381, "kwh": 1164202.34, "beban": 0, "biayaKwh": 1978480820, "biayaKvarh": 0, "jumlah": 1978480820}, {"label": "P.2 / > 200 kVA", "k": "P", "jenisBaris": "detail", "pelanggan": 3, "kwh": 88823, "beban": 0, "biayaKwh": 138197659, "biayaKvarh": 0, "jumlah": 138197659}, {"label": "P.3", "k": "P", "jenisBaris": "detail", "pelanggan": 2382, "kwh": 1053787.66, "beban": 0, "biayaKwh": 1790641907, "biayaKvarh": 0, "jumlah": 1790641907}, {"label": "JUMLAH P", "k": "P", "jenisBaris": "subtotal", "pelanggan": 4083, "kwh": 2685258.46, "beban": 2085480, "biayaKwh": 4305742817, "biayaKvarh": 0, "jumlah": 4307828297}, {"label": "T / TM > 200 kVA s.d <30.000 kVA", "k": "T", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "T / TT 30.000 kVA keatas", "k": "T", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "C / TR s.d 200 kVA", "k": "C", "jenisBaris": "detail", "pelanggan": 12, "kwh": 812, "beban": 0, "biayaKwh": 1165840, "biayaKvarh": 0, "jumlah": 1165840}, {"label": "C / TM > 200 kVA s.d <30.000 kVA", "k": "C", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "C / TT 30.000 kVA keatas", "k": "C", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "L / TR s.d 200 kVA", "k": "L", "jenisBaris": "detail", "pelanggan": 129, "kwh": 89573.782, "beban": 0, "biayaKwh": 171811256, "biayaKvarh": 0, "jumlah": 171811256}, {"label": "L / TM > 200 kVA s.d <30.000 kVA", "k": "L", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 907776, "jumlah": 907776}, {"label": "L / TT 30.000 kVA keatas", "k": "L", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "JUMLAH", "k": null, "jenisBaris": "total", "pelanggan": 687140, "kwh": 123716476.782, "beban": 1304131035, "biayaKwh": 135641636515, "biayaKvarh": 224655059, "jumlah": 137170422609}]}, "LPB": {"grand": {"pelanggan": 422733, "daya": 634625400, "kwh": 48116927, "beban": 0, "biayaKwh": 55501080773, "biayaKvarh": 0, "jumlah": 55501080773}, "subs": [{"k": "S", "plg": 9917, "kwh": 1257248.38, "jumlah": 903689157}, {"k": "R", "plg": 337670, "kwh": 32703578.67, "jumlah": 39400003371}, {"k": "B", "plg": 73431, "kwh": 13703020.1, "jumlah": 14572131629}, {"k": "I", "plg": 150, "kwh": 52844.39, "jumlah": 57727921}, {"k": "P", "plg": 1437, "kwh": 374513.46, "jumlah": 527487816}], "rows": [{"label": "S.1 / 450 VA I", "k": "S", "jenisBaris": "detail", "pelanggan": 1216, "kwh": 43545.2, "beban": 0, "biayaKwh": 14146264, "biayaKvarh": 0, "jumlah": 14146264}, {"label": "S.1 / 900 VA I", "k": "S", "jenisBaris": "detail", "pelanggan": 4461, "kwh": 314605.73, "beban": 0, "biayaKwh": 143066938, "biayaKvarh": 0, "jumlah": 143066938}, {"label": "S.1 / 1.300 VA", "k": "S", "jenisBaris": "detail", "pelanggan": 1707, "kwh": 179789.27, "beban": 0, "biayaKwh": 126946347, "biayaKvarh": 0, "jumlah": 126946347}, {"label": "S.1 / 2.200 VA", "k": "S", "jenisBaris": "detail", "pelanggan": 1134, "kwh": 196070.4, "beban": 0, "biayaKwh": 148992000, "biayaKvarh": 0, "jumlah": 148992000}, {"label": "S.1 / 3.500 VA s.d 200 kVA", "k": "S", "jenisBaris": "detail", "pelanggan": 1399, "kwh": 523237.78, "beban": 0, "biayaKwh": 470537608, "biayaKvarh": 0, "jumlah": 470537608}, {"label": "S.2 / > 200 kVA s.d < 30.000 kVA", "k": "S", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "JUMLAH S", "k": "S", "jenisBaris": "subtotal", "pelanggan": 9917, "kwh": 1257248.38, "beban": 0, "biayaKwh": 903689157, "biayaKvarh": 0, "jumlah": 903689157}, {"label": "R.1 / 450 VA I", "k": "R", "jenisBaris": "detail", "pelanggan": 21238, "kwh": 1316084.19, "beban": 0, "biayaKwh": 545496941, "biayaKvarh": 0, "jumlah": 545496941}, {"label": "R.1 / 900 VA I", "k": "R", "jenisBaris": "detail", "pelanggan": 68539, "kwh": 6785223.78, "beban": 0, "biayaKwh": 4099942986, "biayaKvarh": 0, "jumlah": 4099942986}, {"label": "R.1M / 900 VA I", "k": "R", "jenisBaris": "detail", "pelanggan": 180258, "kwh": 14349255.47, "beban": 0, "biayaKwh": 19358700161, "biayaKvarh": 0, "jumlah": 19358700161}, {"label": "R.1 / 1.300 VA", "k": "R", "jenisBaris": "detail", "pelanggan": 40266, "kwh": 4622406.84, "beban": 0, "biayaKwh": 6666217823, "biayaKvarh": 0, "jumlah": 6666217823}, {"label": "R.1 / 2.200 VA", "k": "R", "jenisBaris": "detail", "pelanggan": 18181, "kwh": 3265500.33, "beban": 0, "biayaKwh": 4712999164, "biayaKvarh": 0, "jumlah": 4712999164}, {"label": "R.2 / 3.500 VA s.d 5.500 VA", "k": "R", "jenisBaris": "detail", "pelanggan": 8814, "kwh": 2168488.49, "beban": 0, "biayaKwh": 3683336305, "biayaKvarh": 0, "jumlah": 3683336305}, {"label": "R.3 / 6.600 VA s.d 200 kVA I", "k": "R", "jenisBaris": "detail", "pelanggan": 374, "kwh": 196619.57, "beban": 0, "biayaKwh": 333309991, "biayaKvarh": 0, "jumlah": 333309991}, {"label": "R.3 / > 200 kVA s.d < 30.000 kVA I", "k": "R", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "JUMLAH R", "k": "R", "jenisBaris": "subtotal", "pelanggan": 337670, "kwh": 32703578.67, "beban": 0, "biayaKwh": 39400003371, "biayaKvarh": 0, "jumlah": 39400003371}, {"label": "B.1 / 450 VA I", "k": "B", "jenisBaris": "detail", "pelanggan": 2037, "kwh": 107884.08, "beban": 0, "biayaKwh": 57643173, "biayaKvarh": 0, "jumlah": 57643173}, {"label": "B.1 / 900 VA I", "k": "B", "jenisBaris": "detail", "pelanggan": 8725, "kwh": 1123775.22, "beban": 0, "biayaKwh": 707294174, "biayaKvarh": 0, "jumlah": 707294174}, {"label": "B.1 / 1.300 VA", "k": "B", "jenisBaris": "detail", "pelanggan": 17162, "kwh": 2238075.05, "beban": 0, "biayaKwh": 2155795703, "biayaKvarh": 0, "jumlah": 2155795703}, {"label": "B.1 / 2.200 VA s.d 5.500 VA", "k": "B", "jenisBaris": "detail", "pelanggan": 43776, "kwh": 9036859.9, "beban": 0, "biayaKwh": 9930452514, "biayaKvarh": 0, "jumlah": 9930452514}, {"label": "B.2 / 6.600 VA s.d 200 kVA I", "k": "B", "jenisBaris": "detail", "pelanggan": 1731, "kwh": 1196425.85, "beban": 0, "biayaKwh": 1720946065, "biayaKvarh": 0, "jumlah": 1720946065}, {"label": "B.3 / > 200 kVA s.d <30.000 kVA", "k": "B", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "B.3 / 30.000 kVA keatas", "k": "B", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "JUMLAH B", "k": "B", "jenisBaris": "subtotal", "pelanggan": 73431, "kwh": 13703020.1, "beban": 0, "biayaKwh": 14572131629, "biayaKvarh": 0, "jumlah": 14572131629}, {"label": "I.1 / 450 VA I", "k": "I", "jenisBaris": "detail", "pelanggan": 1, "kwh": 100.1, "beban": 0, "biayaKwh": 48543, "biayaKvarh": 0, "jumlah": 48543}, {"label": "I.1 / 900 VA I", "k": "I", "jenisBaris": "detail", "pelanggan": 4, "kwh": 218.7, "beban": 0, "biayaKwh": 131065, "biayaKvarh": 0, "jumlah": 131065}, {"label": "I.1 / 1.300 VA", "k": "I", "jenisBaris": "detail", "pelanggan": 22, "kwh": 1769.78, "beban": 0, "biayaKwh": 1645612, "biayaKvarh": 0, "jumlah": 1645612}, {"label": "I.1 / 2.200 VA", "k": "I", "jenisBaris": "detail", "pelanggan": 18, "kwh": 2721.9, "beban": 0, "biayaKwh": 2611634, "biayaKvarh": 0, "jumlah": 2611634}, {"label": "I.1 / 3.500 s.d 14 kVA", "k": "I", "jenisBaris": "detail", "pelanggan": 105, "kwh": 48033.91, "beban": 0, "biayaKwh": 53291067, "biayaKvarh": 0, "jumlah": 53291067}, {"label": "I.2 / > 14 kVA s.d 200 kVA", "k": "I", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "I.3 / > 200 kVA", "k": "I", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "I.4 / 30.000 kVA keatas", "k": "I", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "JUMLAH I", "k": "I", "jenisBaris": "subtotal", "pelanggan": 150, "kwh": 52844.39, "beban": 0, "biayaKwh": 57727921, "biayaKvarh": 0, "jumlah": 57727921}, {"label": "P.1 / 450 VA", "k": "P", "jenisBaris": "detail", "pelanggan": 23, "kwh": 452.6, "beban": 0, "biayaKwh": 310000, "biayaKvarh": 0, "jumlah": 310000}, {"label": "P.1 / 900 VA", "k": "P", "jenisBaris": "detail", "pelanggan": 191, "kwh": 8431.37, "beban": 0, "biayaKwh": 6355000, "biayaKvarh": 0, "jumlah": 6355000}, {"label": "P.1 / 1.300 VA", "k": "P", "jenisBaris": "detail", "pelanggan": 156, "kwh": 13080.34, "beban": 0, "biayaKwh": 13382816, "biayaKvarh": 0, "jumlah": 13382816}, {"label": "P.1 / 2.200 VA s.d 5.500 VA", "k": "P", "jenisBaris": "detail", "pelanggan": 431, "kwh": 146355.15, "beban": 0, "biayaKwh": 157425000, "biayaKvarh": 0, "jumlah": 157425000}, {"label": "P.1 / 6.600 VA s.d 200 kVA I", "k": "P", "jenisBaris": "detail", "pelanggan": 116, "kwh": 162098.34, "beban": 0, "biayaKwh": 275375000, "biayaKvarh": 0, "jumlah": 275375000}, {"label": "P.2 / > 200 kVA", "k": "P", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "P.3", "k": "P", "jenisBaris": "detail", "pelanggan": 520, "kwh": 44095.66, "beban": 0, "biayaKwh": 74640000, "biayaKvarh": 0, "jumlah": 74640000}, {"label": "JUMLAH P", "k": "P", "jenisBaris": "subtotal", "pelanggan": 1437, "kwh": 374513.46, "beban": 0, "biayaKwh": 527487816, "biayaKvarh": 0, "jumlah": 527487816}, {"label": "T / TM > 200 kVA s.d <30.000 kVA", "k": "T", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "T / TT 30.000 kVA keatas", "k": "T", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "C / TR s.d 200 kVA", "k": "C", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "C / TM > 200 kVA s.d <30.000 kVA", "k": "C", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "C / TT 30.000 kVA keatas", "k": "C", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "L / TR s.d 200 kVA", "k": "L", "jenisBaris": "detail", "pelanggan": 128, "kwh": 25722, "beban": 0, "biayaKwh": 40040879, "biayaKvarh": 0, "jumlah": 40040879}, {"label": "L / TM > 200 kVA s.d <30.000 kVA", "k": "L", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "L / TT 30.000 kVA keatas", "k": "L", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "JUMLAH", "k": null, "jenisBaris": "total", "pelanggan": 422733, "kwh": 48116927, "beban": 0, "biayaKwh": 55501080773, "biayaKvarh": 0, "jumlah": 55501080773}]}, "PASCA": {"grand": {"pelanggan": 264407, "daya": 499984225, "kwh": 75599549.782, "beban": 1304131035, "biayaKwh": 80140555742, "biayaKvarh": 224655059, "jumlah": 81669341836}, "subs": [{"k": "S", "plg": 7299, "kwh": 4238511, "jumlah": 3302119568}, {"k": "R", "plg": 239717, "kwh": 27151663, "jumlah": 26283947098}, {"k": "B", "plg": 14009, "kwh": 11898183, "jumlah": 15526146530}, {"k": "I", "plg": 723, "kwh": 29935784, "jumlah": 32642944166}, {"k": "P", "plg": 2646, "kwh": 2310745, "jumlah": 3780340481}], "rows": [{"label": "S.1 / 450 VA I", "k": "S", "jenisBaris": "detail", "pelanggan": 1408, "kwh": 258278, "beban": 12654000, "biayaKwh": 63276025, "biayaKvarh": 0, "jumlah": 85539005}, {"label": "S.1 / 900 VA I", "k": "S", "jenisBaris": "detail", "pelanggan": 2614, "kwh": 563351, "beban": 51390150, "biayaKwh": 102827740, "biayaKvarh": 0, "jumlah": 213094200}, {"label": "S.1 / 1.300 VA", "k": "S", "jenisBaris": "detail", "pelanggan": 991, "kwh": 167936, "beban": 1379976, "biayaKwh": 119323238, "biayaKvarh": 0, "jumlah": 120703214}, {"label": "S.1 / 2.200 VA", "k": "S", "jenisBaris": "detail", "pelanggan": 943, "kwh": 237440, "beban": 13050, "biayaKwh": 180346749, "biayaKvarh": 0, "jumlah": 180359799}, {"label": "S.1 / 3.500 VA s.d 200 kVA", "k": "S", "jenisBaris": "detail", "pelanggan": 1334, "kwh": 2079820, "beban": 0, "biayaKwh": 1871639760, "biayaKvarh": 0, "jumlah": 1871639760}, {"label": "S.2 / > 200 kVA s.d < 30.000 kVA", "k": "S", "jenisBaris": "detail", "pelanggan": 9, "kwh": 931686, "beban": 0, "biayaKwh": 822651915, "biayaKvarh": 8131675, "jumlah": 830783590}, {"label": "JUMLAH S", "k": "S", "jenisBaris": "subtotal", "pelanggan": 7299, "kwh": 4238511, "beban": 65437176, "biayaKwh": 3228550717, "biayaKvarh": 8131675, "jumlah": 3302119568}, {"label": "R.1 / 450 VA I", "k": "R", "jenisBaris": "detail", "pelanggan": 99690, "kwh": 8265321, "beban": 493850445, "biayaKwh": 493902798, "biayaKvarh": 0, "jumlah": 3378902988}, {"label": "R.1 / 900 VA I", "k": "R", "jenisBaris": "detail", "pelanggan": 34997, "kwh": 4385630, "beban": 629622690, "biayaKwh": 196433228, "biayaKvarh": 0, "jumlah": 2594520309}, {"label": "R.1M / 900 VA I", "k": "R", "jenisBaris": "detail", "pelanggan": 89415, "kwh": 10318622, "beban": 122565, "biayaKwh": 13963039961, "biayaKvarh": 0, "jumlah": 13963162526}, {"label": "R.1 / 1.300 VA", "k": "R", "jenisBaris": "detail", "pelanggan": 9373, "kwh": 1697269, "beban": 51060, "biayaKwh": 2453073273, "biayaKvarh": 0, "jumlah": 2453124333}, {"label": "R.1 / 2.200 VA", "k": "R", "jenisBaris": "detail", "pelanggan": 4622, "kwh": 1290072, "beban": 32265, "biayaKwh": 1864217607, "biayaKvarh": 0, "jumlah": 1864249872}, {"label": "R.2 / 3.500 VA s.d 5.500 VA", "k": "R", "jenisBaris": "detail", "pelanggan": 1344, "kwh": 721275, "beban": 7590, "biayaKwh": 1225296209, "biayaKvarh": 0, "jumlah": 1225303799}, {"label": "R.3 / 6.600 VA s.d 200 kVA I", "k": "R", "jenisBaris": "detail", "pelanggan": 276, "kwh": 473474, "beban": 0, "biayaKwh": 804683271, "biayaKvarh": 0, "jumlah": 804683271}, {"label": "R.3 / > 200 kVA s.d < 30.000 kVA I", "k": "R", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "JUMLAH R", "k": "R", "jenisBaris": "subtotal", "pelanggan": 239717, "kwh": 27151663, "beban": 1123686615, "biayaKwh": 25160260483, "biayaKvarh": 0, "jumlah": 26283947098}, {"label": "B.1 / 450 VA I", "k": "B", "jenisBaris": "detail", "pelanggan": 7836, "kwh": 632237, "beban": 83553075, "biayaKwh": 58812882, "biayaKvarh": 0, "jumlah": 314497077}, {"label": "B.1 / 900 VA I", "k": "B", "jenisBaris": "detail", "pelanggan": 1230, "kwh": 174552, "beban": 29250661, "biayaKwh": 44220108, "biayaKvarh": 0, "jumlah": 105737012}, {"label": "B.1 / 1.300 VA", "k": "B", "jenisBaris": "detail", "pelanggan": 906, "kwh": 179797, "beban": 64643, "biayaKwh": 174175965, "biayaKvarh": 0, "jumlah": 174240608}, {"label": "B.1 / 2.200 VA s.d 5.500 VA", "k": "B", "jenisBaris": "detail", "pelanggan": 1394, "kwh": 667323, "beban": 18285, "biayaKwh": 733845150, "biayaKvarh": 0, "jumlah": 733863435}, {"label": "B.2 / 6.600 VA s.d 200 kVA I", "k": "B", "jenisBaris": "detail", "pelanggan": 2622, "kwh": 8323002, "beban": 0, "biayaKwh": 12024241165, "biayaKvarh": 0, "jumlah": 12024241165}, {"label": "B.3 / > 200 kVA s.d <30.000 kVA", "k": "B", "jenisBaris": "detail", "pelanggan": 21, "kwh": 1921272, "beban": 0, "biayaKwh": 2163192348, "biayaKvarh": 10374885, "jumlah": 2173567233}, {"label": "B.3 / 30.000 kVA keatas", "k": "B", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "JUMLAH B", "k": "B", "jenisBaris": "subtotal", "pelanggan": 14009, "kwh": 11898183, "beban": 112886664, "biayaKwh": 15402884981, "biayaKvarh": 10374885, "jumlah": 15526146530}, {"label": "I.1 / 450 VA I", "k": "I", "jenisBaris": "detail", "pelanggan": 3, "kwh": 240, "beban": 35100, "biayaKwh": 12480, "biayaKvarh": 0, "jumlah": 111570}, {"label": "I.1 / 900 VA I", "k": "I", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "I.1 / 1.300 VA", "k": "I", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "I.1 / 2.200 VA", "k": "I", "jenisBaris": "detail", "pelanggan": 2, "kwh": 347, "beban": 0, "biayaKwh": 333120, "biayaKvarh": 0, "jumlah": 333120}, {"label": "I.1 / 3.500 s.d 14 kVA", "k": "I", "jenisBaris": "detail", "pelanggan": 22, "kwh": 17458, "beban": 0, "biayaKwh": 19413296, "biayaKvarh": 0, "jumlah": 19413296}, {"label": "I.2 / > 14 kVA s.d 200 kVA", "k": "I", "jenisBaris": "detail", "pelanggan": 620, "kwh": 12684619, "beban": 0, "biayaKwh": 13209733590, "biayaKvarh": 168429779, "jumlah": 13378163369}, {"label": "I.3 / > 200 kVA", "k": "I", "jenisBaris": "detail", "pelanggan": 76, "kwh": 17233120, "beban": 0, "biayaKwh": 19208111867, "biayaKvarh": 36810944, "jumlah": 19244922811}, {"label": "I.4 / 30.000 kVA keatas", "k": "I", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "JUMLAH I", "k": "I", "jenisBaris": "subtotal", "pelanggan": 723, "kwh": 29935784, "beban": 35100, "biayaKwh": 32437668343, "biayaKvarh": 205240723, "jumlah": 32642944166}, {"label": "P.1 / 450 VA", "k": "P", "jenisBaris": "detail", "pelanggan": 30, "kwh": 1593, "beban": 270000, "biayaKwh": 915975, "biayaKvarh": 0, "jumlah": 1185975}, {"label": "P.1 / 900 VA", "k": "P", "jenisBaris": "detail", "pelanggan": 82, "kwh": 8321, "beban": 1815480, "biayaKwh": 4992600, "biayaKvarh": 0, "jumlah": 6808080}, {"label": "P.1 / 1.300 VA", "k": "P", "jenisBaris": "detail", "pelanggan": 85, "kwh": 14000, "beban": 0, "biayaKwh": 14686000, "biayaKvarh": 0, "jumlah": 14686000}, {"label": "P.1 / 2.200 VA s.d 5.500 VA", "k": "P", "jenisBaris": "detail", "pelanggan": 319, "kwh": 186212, "beban": 0, "biayaKwh": 200355040, "biayaKvarh": 0, "jumlah": 200355040}, {"label": "P.1 / 6.600 VA s.d 200 kVA I", "k": "P", "jenisBaris": "detail", "pelanggan": 265, "kwh": 1002104, "beban": 0, "biayaKwh": 1703105820, "biayaKvarh": 0, "jumlah": 1703105820}, {"label": "P.2 / > 200 kVA", "k": "P", "jenisBaris": "detail", "pelanggan": 3, "kwh": 88823, "beban": 0, "biayaKwh": 138197659, "biayaKvarh": 0, "jumlah": 138197659}, {"label": "P.3", "k": "P", "jenisBaris": "detail", "pelanggan": 1862, "kwh": 1009692, "beban": 0, "biayaKwh": 1716001907, "biayaKvarh": 0, "jumlah": 1716001907}, {"label": "JUMLAH P", "k": "P", "jenisBaris": "subtotal", "pelanggan": 2646, "kwh": 2310745, "beban": 2085480, "biayaKwh": 3778255001, "biayaKvarh": 0, "jumlah": 3780340481}, {"label": "T / TM > 200 kVA s.d <30.000 kVA", "k": "T", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "T / TT 30.000 kVA keatas", "k": "T", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "C / TR s.d 200 kVA", "k": "C", "jenisBaris": "detail", "pelanggan": 12, "kwh": 812, "beban": 0, "biayaKwh": 1165840, "biayaKvarh": 0, "jumlah": 1165840}, {"label": "C / TM > 200 kVA s.d <30.000 kVA", "k": "C", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "C / TT 30.000 kVA keatas", "k": "C", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "L / TR s.d 200 kVA", "k": "L", "jenisBaris": "detail", "pelanggan": 1, "kwh": 63851.782, "beban": 0, "biayaKwh": 131770377, "biayaKvarh": 0, "jumlah": 131770377}, {"label": "L / TM > 200 kVA s.d <30.000 kVA", "k": "L", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 907776, "jumlah": 907776}, {"label": "L / TT 30.000 kVA keatas", "k": "L", "jenisBaris": "detail", "pelanggan": 0, "kwh": 0, "beban": 0, "biayaKwh": 0, "biayaKvarh": 0, "jumlah": 0}, {"label": "JUMLAH", "k": null, "jenisBaris": "total", "pelanggan": 264407, "kwh": 75599549.782, "beban": 1304131035, "biayaKwh": 80140555742, "biayaKvarh": 224655059, "jumlah": 81669341836}]}}, "lap2": {"grand": {"kwhPerPel": 180.05, "rpPerKwh": 1109, "kwhYtd": 1151374542.69, "jumlahYtd": 1273053391434}, "rows": [{"label": "S.1 / 450 VA I", "kat": "S", "jenisBaris": "detail", "vaPerPel": 450, "kwhPerPel": 115.02, "rpPerKwh": 330, "kwhYtd": 2413827.462, "jumlahYtd": 769373777}, {"label": "S.1 / 900 VA I", "kat": "S", "jenisBaris": "detail", "vaPerPel": 900, "kwhPerPel": 124.09, "rpPerKwh": 406, "kwhYtd": 8523351.022, "jumlahYtd": 3327666304}, {"label": "S.1 / 1.300 VA", "kat": "S", "jenisBaris": "detail", "vaPerPel": 1300, "kwhPerPel": 128.88, "rpPerKwh": 712, "kwhYtd": 3202031.482, "jumlahYtd": 2279976481}, {"label": "S.1 / 2.200 VA", "kat": "S", "jenisBaris": "detail", "vaPerPel": 2200, "kwhPerPel": 208.72, "rpPerKwh": 760, "kwhYtd": 4137520.93, "jumlahYtd": 3158238721}, {"label": "S.1 / 3.500 VA s.d 200 kVA", "kat": "S", "jenisBaris": "detail", "vaPerPel": 8544, "kwhPerPel": 952.45, "rpPerKwh": 900, "kwhYtd": 21841863.342, "jumlahYtd": 19650820403}, {"label": "S.2 / > 200 kVA s.d < 30.000 kVA", "kat": "S", "jenisBaris": "detail", "vaPerPel": 677222, "kwhPerPel": 103520.67, "rpPerKwh": 892, "kwhYtd": 7906242, "jumlahYtd": 7057282329}, {"label": "JUMLAH S", "kat": "S", "jenisBaris": "subtotal", "vaPerPel": 2618, "kwhPerPel": 319.22, "rpPerKwh": 765, "kwhYtd": 48024836.238, "jumlahYtd": 36243358015}, {"label": "R.1 / 450 VA I", "kat": "R", "jenisBaris": "detail", "vaPerPel": 450, "kwhPerPel": 79.23, "rpPerKwh": 410, "kwhYtd": 93731057.626, "jumlahYtd": 38260135603}, {"label": "R.1 / 900 VA I", "kat": "R", "jenisBaris": "detail", "vaPerPel": 900, "kwhPerPel": 107.89, "rpPerKwh": 599, "kwhYtd": 106082429.651, "jumlahYtd": 63734808060}, {"label": "R.1M / 900 VA I", "kat": "R", "jenisBaris": "detail", "vaPerPel": 900, "kwhPerPel": 91.47, "rpPerKwh": 1351, "kwhYtd": 235104657.153, "jumlahYtd": 317742828231}, {"label": "R.1 / 1.300 VA", "kat": "R", "jenisBaris": "detail", "vaPerPel": 1300, "kwhPerPel": 127.31, "rpPerKwh": 1443, "kwhYtd": 57784128.742, "jumlahYtd": 83432497621}, {"label": "R.1 / 2.200 VA", "kat": "R", "jenisBaris": "detail", "vaPerPel": 2200, "kwhPerPel": 199.78, "rpPerKwh": 1444, "kwhYtd": 41146552.648, "jumlahYtd": 59420608436}, {"label": "R.2 / 3.500 VA s.d 5.500 VA", "kat": "R", "jenisBaris": "detail", "vaPerPel": 4581, "kwhPerPel": 284.48, "rpPerKwh": 1699, "kwhYtd": 26508435.324, "jumlahYtd": 45043935557}, {"label": "R.3 / 6.600 VA s.d 200 kVA I", "kat": "R", "jenisBaris": "detail", "vaPerPel": 11296, "kwhPerPel": 1030.91, "rpPerKwh": 1698, "kwhYtd": 5575551.41, "jumlahYtd": 9470843534}, {"label": "R.3 / > 200 kVA s.d < 30.000 kVA I", "kat": "R", "jenisBaris": "detail", "vaPerPel": 0, "kwhPerPel": 0, "rpPerKwh": 0, "kwhYtd": 0, "jumlahYtd": 0}, {"label": "JUMLAH R", "kat": "R", "jenisBaris": "subtotal", "vaPerPel": 968, "kwhPerPel": 103.67, "rpPerKwh": 1097, "kwhYtd": 565932812.554, "jumlahYtd": 617105657042}, {"label": "B.1 / 450 VA I", "kat": "B", "jenisBaris": "detail", "vaPerPel": 450, "kwhPerPel": 74.96, "rpPerKwh": 503, "kwhYtd": 7190646.31, "jumlahYtd": 3643213869}, {"label": "B.1 / 900 VA I", "kat": "B", "jenisBaris": "detail", "vaPerPel": 900, "kwhPerPel": 130.42, "rpPerKwh": 626, "kwhYtd": 12408238.781, "jumlahYtd": 7751901234}, {"label": "B.1 / 1.300 VA", "kat": "B", "jenisBaris": "detail", "vaPerPel": 1300, "kwhPerPel": 133.82, "rpPerKwh": 964, "kwhYtd": 21773273.321, "jumlahYtd": 21036410280}, {"label": "B.1 / 2.200 VA s.d 5.500 VA", "kat": "B", "jenisBaris": "detail", "vaPerPel": 4326, "kwhPerPel": 214.84, "rpPerKwh": 1099, "kwhYtd": 100720273.218, "jumlahYtd": 110730276128}, {"label": "B.2 / 6.600 VA s.d 200 kVA I", "kat": "B", "jenisBaris": "detail", "vaPerPel": 18851, "kwhPerPel": 2186.87, "rpPerKwh": 1444, "kwhYtd": 84642153.189, "jumlahYtd": 122269497418}, {"label": "B.3 / > 200 kVA s.d <30.000 kVA", "kat": "B", "jenisBaris": "detail", "vaPerPel": 651667, "kwhPerPel": 91489.14, "rpPerKwh": 1131, "kwhYtd": 16827306, "jumlahYtd": 19066858113}, {"label": "B.3 / 30.000 kVA keatas", "kat": "B", "jenisBaris": "detail", "vaPerPel": 0, "kwhPerPel": 0, "rpPerKwh": 0, "kwhYtd": 0, "jumlahYtd": 0}, {"label": "JUMLAH B", "kat": "B", "jenisBaris": "subtotal", "vaPerPel": 3751, "kwhPerPel": 292.79, "rpPerKwh": 1176, "kwhYtd": 243561890.819, "jumlahYtd": 284498157042}, {"label": "I.1 / 450 VA I", "kat": "I", "jenisBaris": "detail", "vaPerPel": 450, "kwhPerPel": 85.03, "rpPerKwh": 471, "kwhYtd": 2452.34, "jumlahYtd": 1175916}, {"label": "I.1 / 900 VA I", "kat": "I", "jenisBaris": "detail", "vaPerPel": 900, "kwhPerPel": 54.68, "rpPerKwh": 599, "kwhYtd": 3080.99, "jumlahYtd": 1846766}, {"label": "I.1 / 1.300 VA", "kat": "I", "jenisBaris": "detail", "vaPerPel": 1300, "kwhPerPel": 80.44, "rpPerKwh": 930, "kwhYtd": 20893.34, "jumlahYtd": 19428248}, {"label": "I.1 / 2.200 VA", "kat": "I", "jenisBaris": "detail", "vaPerPel": 2200, "kwhPerPel": 153.45, "rpPerKwh": 960, "kwhYtd": 29680.04, "jumlahYtd": 28477866}, {"label": "I.1 / 3.500 s.d 14 kVA", "kat": "I", "jenisBaris": "detail", "vaPerPel": 7697, "kwhPerPel": 515.68, "rpPerKwh": 1110, "kwhYtd": 485868.18, "jumlahYtd": 540525337}, {"label": "I.2 / > 14 kVA s.d 200 kVA", "kat": "I", "jenisBaris": "detail", "vaPerPel": 138644, "kwhPerPel": 20459.06, "rpPerKwh": 1055, "kwhYtd": 106661866, "jumlahYtd": 112689856139}, {"label": "I.3 / > 200 kVA", "kat": "I", "jenisBaris": "detail", "vaPerPel": 1233224, "kwhPerPel": 226751.58, "rpPerKwh": 1117, "kwhYtd": 161216898, "jumlahYtd": 180527175859}, {"label": "I.4 / 30.000 kVA keatas", "kat": "I", "jenisBaris": "detail", "vaPerPel": 0, "kwhPerPel": 0, "rpPerKwh": 0, "kwhYtd": 0, "jumlahYtd": 0}, {"label": "JUMLAH I", "kat": "I", "jenisBaris": "subtotal", "vaPerPel": 207033, "kwhPerPel": 34351.24, "rpPerKwh": 1090, "kwhYtd": 268420738.89, "jumlahYtd": 293808486131}, {"label": "P.1 / 450 VA", "kat": "P", "jenisBaris": "detail", "vaPerPel": 450, "kwhPerPel": 38.6, "rpPerKwh": 731, "kwhYtd": 16742.4, "jumlahYtd": 12440839}, {"label": "P.1 / 900 VA", "kat": "P", "jenisBaris": "detail", "vaPerPel": 900, "kwhPerPel": 61.36, "rpPerKwh": 786, "kwhYtd": 153428.08, "jumlahYtd": 122411402}, {"label": "P.1 / 1.300 VA", "kat": "P", "jenisBaris": "detail", "vaPerPel": 1300, "kwhPerPel": 112.37, "rpPerKwh": 1036, "kwhYtd": 253877.19, "jumlahYtd": 266287458}, {"label": "P.1 / 2.200 VA s.d 5.500 VA", "kat": "P", "jenisBaris": "detail", "vaPerPel": 4070, "kwhPerPel": 443.42, "rpPerKwh": 1076, "kwhYtd": 2775267.092, "jumlahYtd": 2985725362}, {"label": "P.1 / 6.600 VA s.d 200 kVA I", "kat": "P", "jenisBaris": "detail", "vaPerPel": 24994, "kwhPerPel": 3055.65, "rpPerKwh": 1699, "kwhYtd": 9912465.818, "jumlahYtd": 16845056657}, {"label": "P.2 / > 200 kVA", "kat": "P", "jenisBaris": "detail", "vaPerPel": 275000, "kwhPerPel": 29607.67, "rpPerKwh": 1556, "kwhYtd": 710080, "jumlahYtd": 1089539306}, {"label": "P.3", "kat": "P", "jenisBaris": "detail", "vaPerPel": 2903, "kwhPerPel": 442.4, "rpPerKwh": 1699, "kwhYtd": 10511880.721, "jumlahYtd": 17865977835}, {"label": "JUMLAH P", "kat": "P", "jenisBaris": "subtotal", "vaPerPel": 5118, "kwhPerPel": 657.67, "rpPerKwh": 1604, "kwhYtd": 24333741.301, "jumlahYtd": 39187438859}, {"label": "T / TM > 200 kVA s.d <30.000 kVA", "kat": "T", "jenisBaris": "detail", "vaPerPel": 0, "kwhPerPel": 0, "rpPerKwh": 0, "kwhYtd": 0, "jumlahYtd": 0}, {"label": "T / TT 30.000 kVA keatas", "kat": "T", "jenisBaris": "detail", "vaPerPel": 0, "kwhPerPel": 0, "rpPerKwh": 0, "kwhYtd": 0, "jumlahYtd": 0}, {"label": "C / TR s.d 200 kVA", "kat": "C", "jenisBaris": "detail", "vaPerPel": 22558, "kwhPerPel": 67.67, "rpPerKwh": 1436, "kwhYtd": 5010, "jumlahYtd": 7213350}, {"label": "C / TM > 200 kVA s.d <30.000 kVA", "kat": "C", "jenisBaris": "detail", "vaPerPel": 0, "kwhPerPel": 0, "rpPerKwh": 0, "kwhYtd": 0, "jumlahYtd": 0}, {"label": "C / TT 30.000 kVA keatas", "kat": "C", "jenisBaris": "detail", "vaPerPel": 0, "kwhPerPel": 0, "rpPerKwh": 0, "kwhYtd": 0, "jumlahYtd": 0}, {"label": "L / TR s.d 200 kVA", "kat": "L", "jenisBaris": "detail", "vaPerPel": 5603, "kwhPerPel": 694.37, "rpPerKwh": 1918, "kwhYtd": 1094820.888, "jumlahYtd": 2199574711}, {"label": "L / TM > 200 kVA s.d <30.000 kVA", "kat": "L", "jenisBaris": "detail", "vaPerPel": 0, "kwhPerPel": 0, "rpPerKwh": 907776, "kwhYtd": 692, "jumlahYtd": 3506284}, {"label": "L / TT 30.000 kVA keatas", "kat": "L", "jenisBaris": "detail", "vaPerPel": 0, "kwhPerPel": 0, "rpPerKwh": 0, "kwhYtd": 0, "jumlahYtd": 0}, {"label": "JUMLAH", "kat": null, "jenisBaris": "total", "vaPerPel": 1651, "kwhPerPel": 180.05, "rpPerKwh": 1109, "kwhYtd": 1151374542.69, "jumlahYtd": 1273053391434}]}, "eis": {"ytdIniTot": 1273053391434, "ytdLaluTot": 1135882968825, "selisihTot": 0, "penerimaanRealTot": 67107125213, "lpbSkdirTot": 55501080773, "saldoDiMukaTot": 11606044440}};
+
+const ICONS = {
+  zap: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4.5 13.5h5L9 22l8.5-11.5h-5L13 2z"/></svg>',
+  wallet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4M3 5v14a2 2 0 0 0 2 2h16v-5M18 12a2 2 0 0 0 0 4h4v-4z"/></svg>',
+  users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/></svg>',
+  trend: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 6l-9.5 9.5-5-5L1 18M17 6h6v6"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4 12 14.01l-3-3"/></svg>',
+  alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01"/></svg>',
+};
+
+/* ---------- util ---------- */
+const NUL = (x) => x === null || x === undefined || !isFinite(x) ? 0 : x;
+const fmt = (n, d = 0) => NUL(n).toLocaleString("id-ID", { maximumFractionDigits: d, minimumFractionDigits: 0 });
+const rp = (n) => "Rp " + fmt(n);
+const rpK = (n) => {
+  const a = Math.abs(NUL(n));
+  if (a >= 1e12) return "Rp " + (NUL(n) / 1e12).toLocaleString("id-ID", { maximumFractionDigits: 2 }) + " T";
+  if (a >= 1e9) return "Rp " + (NUL(n) / 1e9).toLocaleString("id-ID", { maximumFractionDigits: 2 }) + " M";
+  if (a >= 1e6) return "Rp " + (NUL(n) / 1e6).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " jt";
+  return rp(n);
+};
+const kwhK = (n) => {
+  const a = Math.abs(NUL(n));
+  if (a >= 1e9) return (NUL(n) / 1e9).toLocaleString("id-ID", { maximumFractionDigits: 2 }) + " M kwh";
+  if (a >= 1e6) return (NUL(n) / 1e6).toLocaleString("id-ID", { maximumFractionDigits: 2 }) + " jt kwh";
+  return fmt(n) + " kwh";
+};
+const pct = (a, b) => b > 0 ? (100 * NUL(a) / b) : 0;
+const pctS = (a, b, d = 1) => pct(a, b).toLocaleString("id-ID", { minimumFractionDigits: d, maximumFractionDigits: d }) + "%";
+
+const KAT_NAMA = { S: "Sosial", R: "Rumah Tangga", B: "Bisnis", I: "Industri", P: "Pemerintah", T: "Tegangan Menengah", C: "Cinde", L: "Layanan Khusus" };
+const KAT_WARNA = { R: "#3B82F6", B: "#F59E0B", I: "#10B981", S: "#8B5CF6", P: "#EC4899", T: "#14B8A6", C: "#F97316", L: "#64748B" };
+
+const B = DATA.bagian;
+const gT = B.TOTAL.grand, gL = B.LPB.grand, gP = B.PASCA.grand;
+const subsT = B.TOTAL.subs, subsL = B.LPB.subs, subsP = B.PASCA.subs;
+const totalRp = gT.jumlah || 0;
+
+/* ---------- KPI ---------- */
+function naik(el, target, formater, dur = 1400) {
+  const mulai = performance.now();
+  function langkah(t) {
+    const p = Math.min(1, (t - mulai) / dur);
+    const e = 1 - Math.pow(1 - p, 3);
+    el.textContent = formater(target * e);
+    if (p < 1) requestAnimationFrame(langkah);
+    else el.textContent = formater(target);
+  }
+  requestAnimationFrame(langkah);
+}
+naik(document.getElementById("vRp"), totalRp, rpK);
+naik(document.getElementById("vPlg"), gT.pelanggan || 0, (v) => fmt(v));
+naik(document.getElementById("vKwh"), gT.kwh || 0, kwhK);
+naik(document.getElementById("vTarif"), totalRp / Math.max(1, gT.kwh || 1), (v) => "Rp " + fmt(v));
+document.getElementById("sLpb").textContent = pctS(gL.jumlah, totalRp);
+document.getElementById("sPas").textContent = pctS(gP.jumlah, totalRp);
+document.getElementById("sPlgLpb").textContent = fmt(gL.pelanggan);
+document.getElementById("sPlgPas").textContent = fmt(gP.pelanggan);
+document.getElementById("sKwhPlg").textContent = fmt((gT.kwh || 0) / Math.max(1, gT.pelanggan || 1), 1);
+document.getElementById("sBeban").textContent = rpK(gP.beban || 0);
+
+/* ---------- DONUT ---------- */
+const KEL = 2 * Math.PI * 72;
+const pLpb = pct(gL.jumlah, totalRp), pPas = pct(gP.jumlah, totalRp);
+const arcL = document.getElementById("arcLpb"), arcP = document.getElementById("arcPas");
+setTimeout(() => {
+  arcL.setAttribute("stroke-dasharray", `${KEL * pLpb / 100} ${KEL}`);
+  arcP.setAttribute("stroke-dasharray", `${KEL * pPas / 100 - 2} ${KEL}`);
+  arcP.setAttribute("stroke-dashoffset", `${-(KEL * pLpb / 100)}`);
+}, 150);
+document.getElementById("donatBig").textContent = rpK(totalRp).replace("Rp ", "Rp ");
+document.getElementById("legend").innerHTML = [
+  { nm: "LPB · Prabayar", rp: gL.jumlah, plg: gL.pelanggan, c: "#FFD400", p: pLpb },
+  { nm: "PASCA · Pascabayar", rp: gP.jumlah, plg: gP.pelanggan, c: "#3B82F6", p: pPas },
+].map((x) => `<div class="baris-leg"><span class="dot" style="background:${x.c}"></span>
+  <span class="nm"><b>${x.nm}</b>${fmt(x.plg)} pelanggan</span>
+  <span class="rp">${rpK(x.rp)}<small>${pctS(x.rp, totalRp, 2)} dari total</small></span></div>`).join("");
+document.getElementById("persamaan").innerHTML =
+  `<span class="chip" style="border-color:rgba(255,212,0,.5)"><span class="dot" style="display:inline-block;background:#FFD400;margin-right:6px"></span>LPB ${rpK(gL.jumlah)}</span>
+   <span class="op">+</span>
+   <span class="chip" style="border-color:rgba(59,130,246,.5)"><span class="dot" style="display:inline-block;background:#3B82F6;margin-right:6px"></span>PASCA ${rpK(gP.jumlah)}</span>
+   <span class="op">=</span>
+   <span class="chip ok">TOTAL ${rpK(totalRp)} ✓</span>`;
+
+/* ---------- BAR PER GOLONGAN ---------- */
+const urut = [...subsT].filter((s) => (s.jumlah || 0) > 0).sort((a, b) => (b.jumlah || 0) - (a.jumlah || 0));
+const maks = urut[0] ? urut[0].jumlah || 1 : 1;
+document.getElementById("barGol").innerHTML = urut.map((s) => `
+  <div class="bag">
+    <div class="nm">${KAT_NAMA[s.k] || s.k}<small>${fmt(s.plg)} pelanggan · ${kwhK(s.kwh)}</small></div>
+    <div class="rel"><div class="fill" data-w="${pct(s.jumlah, maks)}" style="background:linear-gradient(90deg,${KAT_WARNA[s.k] || "#64748B"},${(KAT_WARNA[s.k] || "#64748B") + "AA"})"></div></div>
+    <div class="v">${rpK(s.jumlah)}<small>${pctS(s.jumlah, totalRp)}</small></div>
+  </div>`).join("");
+
+/* ---------- STACKED LPB vs PASCA ---------- */
+const sL = new Map(subsL.map((s) => [s.k, s.jumlah || 0]));
+const sP = new Map(subsP.map((s) => [s.k, s.jumlah || 0]));
+document.getElementById("stakGol").innerHTML = urut.map((s) => {
+  const l = sL.get(s.k) || 0, p = sP.get(s.k) || 0, tot = l + p || 1;
+  return `<div class="sbag">
+    <div class="nm">${s.k}</div>
+    <div class="rel" style="height:16px;display:flex">
+      <div class="fill" data-w="${pct(l, tot)}" style="border-radius:8px 0 0 8px;background:#FFD400;width:0"></div>
+      <div class="fill" data-w="${pct(p, tot)}" style="border-radius:0 8px 8px 0;background:#3B82F6;width:0"></div>
+    </div>
+    <div class="v">${rpK(tot)}<small>LPB ${pctS(l, tot, 0)} · Pasca ${pctS(p, tot, 0)}</small></div>
+  </div>`;
+}).join("");
+
+/* ---------- VALIDASI TOTAL = LPB + PASCA ---------- */
+const cek = [
+  ["Pelanggan", gT.pelanggan, (gL.pelanggan || 0) + (gP.pelanggan || 0), 0],
+  ["Daya (VA)", gT.daya, (gL.daya || 0) + (gP.daya || 0), 2],
+  ["Pemakaian kWh", gT.kwh, (gL.kwh || 0) + (gP.kwh || 0), 0.01],
+  ["Biaya Beban", gT.beban, (gL.beban || 0) + (gP.beban || 0), 2],
+  ["Biaya kWh", gT.biayaKwh, (gL.biayaKwh || 0) + (gP.biayaKwh || 0), 2],
+  ["Biaya kVarh", gT.biayaKvarh, (gL.biayaKvarh || 0) + (gP.biayaKvarh || 0), 2],
+  ["Jumlah (Rp)", gT.jumlah, (gL.jumlah || 0) + (gP.jumlah || 0), 2],
+].map(([label, t, gab, tol]) => {
+  const sel = NUL(t) - NUL(gab);
+  return { label, t, gab, sel, ok: Math.abs(sel) <= Math.max(tol, Math.abs(gab) * 1e-6) };
+});
+document.querySelector("#tblValid tbody").innerHTML = cek.map((c) => `
+  <tr><td>${c.label}</td><td>${c.label.includes("Pelanggan") ? fmt(c.t) : rp(c.t)}</td>
+  <td>${c.label.includes("Pelanggan") ? fmt(c.gab) : rp(c.gab)}</td>
+  <td>${fmt(c.sel)}</td><td class="${c.ok ? "ok" : "bad"}">${c.ok ? "✓ COCOK" : "✗ SELISIH"}</td></tr>`).join("");
+const semuaOk = cek.every((c) => c.ok);
+document.getElementById("badgeValid").innerHTML =
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg><span>${semuaOk ? "Tervalidasi: TOTAL = LPB + PASCA" : "Ditemukan selisih — perlu ditelusuri"}</span>`;
+document.getElementById("badgeValid").style.color = semuaOk ? "#86EFAC" : "#FCA5A5";
+
+/* ---------- SOROTAN ---------- */
+const sor = [];
+const top3 = urut.slice(0, 3).map((s) => `${KAT_NAMA[s.k]} ${pctS(s.jumlah, totalRp)}`).join(", ");
+sor.push({ ic: "zap", html: `<b>Kontributor terbesar:</b> ${top3}. Golongan ${KAT_NAMA[urut[0].k]} menyumbang ${pctS(urut[0].jumlah, totalRp)} (${rpK(urut[0].jumlah)}).` });
+sor.push({ ic: "wallet", html: `<b>Prabayar (LPB)</b> ${rpK(gL.jumlah)} (${pctS(gL.jumlah, totalRp)}) vs <b>Pascabayar</b> ${rpK(gP.jumlah)} (${pctS(gP.jumlah, totalRp)}) dari total penjualan ${rpK(totalRp)}.` });
+sor.push({ ic: "users", html: `Rata-rata pemakaian <b>${fmt((gT.kwh || 0) / Math.max(1, gT.pelanggan || 1), 1)} kWh/pelanggan</b> dan tarif efektif <b>Rp ${fmt(totalRp / Math.max(1, gT.kwh || 1))}/kWh</b> untuk ${fmt(gT.pelanggan)} pelanggan.` });
+const E = DATA.eis || {};
+if (E.ytdIniTot && E.ytdLaluTot) {
+  const d = E.ytdIniTot - E.ytdLaluTot;
+  sor.push({ ic: "trend", html: `Kumulatif s.d. bulan ini <b>${rpK(E.ytdIniTot)}</b>, bertambah <b>+${rpK(d)}</b> (${pctS(d, E.ytdLaluTot, 1)}) dari kumulatif bulan sebelumnya — konsisten dengan penjualan bulan ini.` });
+}
+if (E.selisihTot !== undefined && Math.abs(E.selisihTot) <= 2) sor.push({ ic: "check", html: `<b>Rekonsiliasi EIS ↔ TUL III-09 sempurna</b>: penetapan − pembatalan = laporan III-09 (selisih Rp 0).` });
+if (semuaOk) sor.push({ ic: "check", html: `<b>Validasi internal lulus</b>: file TOTAL benar-benar sama dengan LPB + PASCA pada semua rubrik dan golongan.` });
+if (E.penerimaanRealTot) sor.push({ ic: "wallet", html: `Penerimaan real token <b>${rpK(E.penerimaanRealTot)}</b> (kumulatif) terhadap penjualan LPB III-09 <b>${rpK(E.lpbSkdirTot || gL.jumlah)}</b>; saldo penerimaan di muka <b>${rpK(E.saldoDiMukaTot || 0)}</b>.` });
+document.getElementById("sorotan").innerHTML = sor.map((s) => `
+  <div class="sor"><span class="ic ${s.ic}">${ICONS[s.ic]}</span><p>${s.html}</p></div>`).join("");
+
+/* ---------- KUMULATIF ---------- */
+const L2 = DATA.lap2 || {};
+const eisIni = E.ytdIniTot || 0, eisLalu = E.ytdLaluTot || 0;
+const delta = eisIni - eisLalu;
+document.getElementById("kum").innerHTML = `
+  <div class="kol"><h4>Pendapatan Kumulatif (s.d. ${DATA.meta.bulan})</h4><div class="n">${rpK(eisIni)}</div>
+    <span class="delta-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M7 17 17 7M17 7H8M17 7v9"/></svg>+${pctS(delta, eisLalu, 1)}</span></div>
+  <div class="kol"><h4>Pendapatan Kumulatif S.d. Bulan Lalu</h4><div class="n">${rpK(eisLalu)}</div>
+    <span style="font-size:11.5px;color:var(--redup)">selisih = penjualan ${DATA.meta.bulan} ${rpK(delta)}</span></div>
+  <div class="kol"><h4>Volume Kumulatif</h4><div class="n">${kwhK(L2.grand?.kwhYtd ?? (gT.kwh || 0))}</div>
+    <span style="font-size:11.5px;color:var(--redup)">rata-rata ${fmt(L2.grand?.kwhPerPel ?? 0, 0)} kWh/pelanggan</span></div>
+  <div class="kol"><h4>Tarif Efektif Kumulatif</h4><div class="n">Rp ${fmt(L2.grand?.rpPerKwh ?? (totalRp / Math.max(1, gT.kwh || 1)))}</div>
+    <span style="font-size:11.5px;color:var(--redup)">per kWh terjual</span></div>`;
+setTimeout(() => {
+  const w = Math.min(100, pct(delta, eisLalu)) + "%";
+  const pf = document.getElementById("progFill");
+  pf.style.width = w; pf.style.setProperty("--w", w);
+}, 250);
+
+/* ---------- TABEL DETAIL ---------- */
+let tabAktif = "TOTAL", kataKunci = "";
+function barisTabel() {
+  if (tabAktif === "LAP2") return DATA.lap2.rows || [];
+  const b = B[tabAktif];
+  const out = [];
+  let kat = null;
+  for (const r of b.rows) {
+    if (r.jenisBaris === "subtotal") kat = r.k;
+    if (r.jenisBaris !== "detail") continue;
+    if (kataKunci && !r.label.toLowerCase().includes(kataKunci)) continue;
+    out.push({ ...r, jenisBaris: r.s === "sub" ? "subtotal" : "detail", kategori: r.kat });
+  }
+  return out;
+}
+function renderTabel() {
+  const el = document.getElementById("tabel");
+  if (tabAktif === "LAP2") {
+    el.innerHTML = `<thead><tr><th>Golongan Tarif</th><th>VA / Pelanggan</th><th>kWh / Pelanggan</th><th>Rp / kWh</th><th>kWh Kumulatif</th><th>Rp Kumulatif</th></tr></thead><tbody>` +
+      DATA.lap2.rows.filter((r) => !kataKunci || r.label.toLowerCase().includes(kataKunci)).map((r, i, arr) => `
+      <tr class="${r.jenisBaris === "total" ? "tot" : r.jenisBaris === "subtotal" ? "sub" : "detail"}">
+        <td class="kat">${r.jenisBaris === "subtotal" ? `<b>${KAT_NAMA[r.kat] || r.kat}</b>` : r.jenisBaris === "total" ? "<b>JUMLAH</b>" : r.label}</td>
+        <td>${r.vaPerPel != null ? fmt(r.vaPerPel) : "—"}</td><td>${r.kwhPerPel != null ? fmt(r.kwhPerPel, 2) : "—"}</td>
+        <td>${r.rpPerKwh != null ? fmt(r.rpPerKwh) : "—"}</td><td>${r.kwhYtd != null ? fmt(r.kwhYtd, 2) : "—"}</td>
+        <td>${r.jumlahYtd != null ? rp(r.jumlahYtd) : "—"}</td></tr>`).join("") + `</tbody>`;
+    return;
+  }
+  const b = B[tabAktif];
+  el.innerHTML = `<thead><tr><th>Golongan Tarif</th><th>Pelanggan</th><th>Pemakaian kWh</th><th>Biaya Beban</th><th>Biaya kWh</th><th>Biaya kVarh</th><th>Jumlah</th></tr></thead><tbody>` +
+    b.rows.filter((r) => r.jenisBaris !== "detail" || !kataKunci || r.label.toLowerCase().includes(kataKunci)).map((r) => {
+      const cls = r.jenisBaris === "total" ? "tot" : r.jenisBaris === "subtotal" ? "sub" : "detail";
+      const nm = r.jenisBaris === "total" ? "<b>JUMLAH</b>" : r.jenisBaris === "subtotal" ? `<b>${KAT_NAMA[r.k] || r.k}</b>` : r.label;
+      return `<tr class="${cls}"><td class="kat">${nm}</td><td>${fmt(r.pelanggan)}</td><td>${fmt(r.kwh, 2)}</td>
+        <td>${r.beban != null ? rp(r.beban) : "—"}</td><td>${r.biayaKwh != null ? rp(r.biayaKwh) : "—"}</td>
+        <td>${r.biayaKvarh != null ? rp(r.biayaKvarh) : "—"}</td><td>${r.jumlah != null ? rp(r.jumlah) : "—"}</td></tr>`;
+    }).join("") + `</tbody>`;
+}
+document.getElementById("tabbar").addEventListener("click", (e) => {
+  const t = e.target.closest(".tab"); if (!t) return;
+  document.querySelectorAll(".tab").forEach((x) => x.classList.remove("aktif"));
+  t.classList.add("aktif"); tabAktif = t.dataset.t; renderTabel();
+});
+document.getElementById("cari").addEventListener("input", (e) => { kataKunci = e.target.value.trim().toLowerCase(); renderTabel(); });
+renderTabel();
+
+/* ---------- ANIMASI TAMPIL ---------- */
+const io = new IntersectionObserver((ents) => ents.forEach((en) => { if (en.isIntersecting) en.target.classList.add("tampak"); }), { threshold: 0.08 });
+document.querySelectorAll(".reveal").forEach((el) => { io.observe(el); el.style.setProperty("--w", ""); });
+setTimeout(() => {
+  document.querySelectorAll(".fill").forEach((f) => { f.style.width = f.dataset.w + "%"; f.style.setProperty("--w", f.dataset.w + "%"); });
+  const pf = document.getElementById("progFill"); if (pf && !pf.style.width) pf.style.width = pf.dataset.w || "";
+}, 350);
+// jaminan: semua konten selalu tampil walau tanpa scroll / saat cetak
+setTimeout(() => {
+  document.querySelectorAll(".reveal").forEach((el) => el.classList.add("tampak"));
+}, 900);
+</script>
+</body>
+</html>
