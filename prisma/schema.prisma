@@ -36,3 +36,13 @@ model LaporanBaris {
 
   @@index([laporanId])
 }
+
+// Target pendapatan per bulan untuk evaluasi target vs realisasi
+model Target {
+  id    String @id @default(cuid())
+  bulan Int    // 1-12
+  tahun Int
+  nilai Float  // target pendapatan dalam Rupiah
+
+  @@unique([bulan, tahun])
+}

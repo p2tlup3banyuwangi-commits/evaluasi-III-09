@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Panduan Instalasi Portal Laporan TUL III-09</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+@page {
+    size: 720px 1020px;
+    margin: 0;
+}
+:root {
+    --c-dark: #0f172a;
+    --c-dark-2: #1e293b;
+    --c-yellow: #FFD400;
+    --c-bg: #f8fafc;
+    --c-card: #ffffff;
+    --c-border: #e2e8f0;
+    --c-text: #1e293b;
+    --c-muted: #64748b;
+}
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 720px;
+    background: var(--c-bg);
+    color: var(--c-text);
+    font-family: 'Inter', 'Noto Sans SC', sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+@media screen {
+    html {
+        height: auto;
+        display: flex;
+        justify-content: center;
+        background: #1a2332;
+    }
+    body {
+        transform-origin: top center;
+        margin: 20px auto;
+        box-shadow: 0 8px 40px rgba(0,0,0,.5);
+    }
+}
+p, td, li, .body-text {
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+
+/* ===== COVER ===== */
+.cover {
+    width: 720px;
+    height: 1020px;
+    box-sizing: border-box;
+    break-after: page;
+    overflow: hidden;
+    position: relative;
+    background:
+        radial-gradient(circle 430px at 92% 86%, rgba(255,255,255,0.045) 0 99.5%, transparent 100%),
+        var(--c-dark);
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 60px 64px;
+    box-shadow: 0 0 0 3px var(--c-dark);
+}
+.cover .bg-deco {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+}
+.cover .deco-circle-2 {
+    position: absolute;
+    width: 260px; height: 260px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.08);
+    right: 60px; top: 90px;
+}
+.cover .deco-grid {
+    position: absolute;
+    left: 0; top: 0;
+    width: 100%; height: 8px;
+    background: var(--c-yellow);
+}
+.cover-inner { position: relative; z-index: 1; }
+.cover .tag {
+    display: inline-block;
+    background: rgba(255,212,0,0.14);
+    border: 1px solid rgba(255,212,0,0.45);
+    color: var(--c-yellow);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    padding: 7px 16px;
+    border-radius: 999px;
+    text-transform: uppercase;
+}
+.cover .zap {
+    display: inline-flex;
+    width: 54px; height: 54px;
+    border-radius: 14px;
+    background: var(--c-yellow);
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    color: var(--c-dark);
+    margin-bottom: 26px;
+    font-weight: 900;
+}
+.cover .title {
+    font-size: 44px;
+    font-weight: 900;
+    line-height: 1.14;
+    letter-spacing: -1px;
+    margin-top: 22px;
+    color: #ffffff;
+}
+.cover .title-hl {
+    font-size: 44px;
+    font-weight: 900;
+    line-height: 1.14;
+    letter-spacing: -1px;
+    color: var(--c-yellow);
+    margin-top: 2px;
+}
+.cover .subtitle {
+    margin-top: 18px;
+    font-size: 15.5px;
+    line-height: 1.7;
+    color: #cbd5e1;
+    max-width: 520px;
+}
+.cover .summary-box {
+    margin-top: 34px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-left: 3px solid var(--c-yellow);
+    border-radius: 12px;
+    padding: 18px 22px;
+    max-width: 540px;
+}
+.cover .summary-box .sb-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--c-yellow);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+}
+.cover .summary-box ul {
+    margin: 0; padding: 0;
+    list-style: none;
+    font-size: 13px;
+    color: #e2e8f0;
+    line-height: 1.9;
+}
+.cover .summary-box li::before {
+    content: '\2192';
+    color: var(--c-yellow);
+    margin-right: 9px;
+    font-weight: 700;
+}
+.cover .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 36px;
+}
+.cover .meta-chip {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 10px;
+    padding: 10px 16px;
+}
+.cover .meta-chip .k {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: #94a3b8;
+    text-transform: uppercase;
+    font-weight: 600;
+}
+.cover .meta-chip .v {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-top: 3px;
+}
+.cover .edition {
+    position: absolute;
+    left: 64px; right: 64px; bottom: 44px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    color: #94a3b8;
+    letter-spacing: 1px;
+    border-top: 1px solid rgba(255,255,255,0.12);
+    padding-top: 16px;
+    z-index: 1;
+}
+.cover .edition .ed-strong { color: #e2e8f0; font-weight: 600; }
+
+/* ===== FLOW CONTENT ===== */
+.main-content {
+    padding: 54px 60px 44px 60px;
+    background: var(--c-bg);
+}
+.chapter-header {
+    break-after: avoid;
+    break-inside: avoid;
+    margin-top: 26px;
+}
+.chapter-header:first-child { margin-top: 0; }
+.section-tag {
+    display: inline-block;
+    background: var(--c-dark);
+    color: var(--c-yellow);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border-radius: 6px;
+}
+.section-title {
+    font-size: 25px;
+    font-weight: 800;
+    color: var(--c-dark);
+    margin-top: 10px;
+    line-height: 1.25;
+    letter-spacing: -0.4px;
+}
+.section-title::after {
+    content: '';
+    display: block;
+    width: 56px;
+    height: 4px;
+    background: var(--c-yellow);
+    border-radius: 2px;
+    margin: 12px 0 14px 0;
+}
+.body-text {
+    margin: 10px 0;
+    color: var(--c-text);
+}
+.body-text strong { color: var(--c-dark); }
+.lead {
+    font-size: 15.5px;
+    color: var(--c-text);
+}
+
+/* Step card */
+.step-card {
+    break-inside: avoid;
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 14px;
+    padding: 20px 22px;
+    margin: 14px 0;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.06);
+}
+.step-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+.step-num {
+    flex-shrink: 0;
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    background: var(--c-yellow);
+    color: var(--c-dark);
+    font-weight: 900;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.step-title {
+    font-size: 16.5px;
+    font-weight: 700;
+    color: var(--c-dark);
+}
+.step-card p { margin: 8px 0; }
+.step-card .hint {
+    font-size: 13px;
+    color: var(--c-muted);
+}
+
+/* Command block */
+.cmd {
+    break-inside: avoid;
+    background: var(--c-dark);
+    color: #e2e8f0;
+    font-family: 'IBM Plex Mono', 'Liberation Mono', monospace;
+    font-size: 12.5px;
+    line-height: 1.8;
+    border-radius: 10px;
+    padding: 13px 18px;
+    margin: 10px 0;
+    overflow-wrap: break-word;
+}
+.cmd-line { display: block; }
+.cmd-line.pr1::before { content: 'C:\\> '; color: var(--c-yellow); font-weight: 600; }
+.cmd-line.pr2::before { content: 'C:\\Portal-III09> '; color: var(--c-yellow); font-weight: 600; }
+.cmd-line.c { color: #7d8ba1; }
+.cmd-line.out { color: #cbd5e1; }
+.cmd-inline {
+    font-family: 'IBM Plex Mono', 'Liberation Mono', monospace;
+    font-size: 12.5px;
+    background: rgba(15,23,42,0.07);
+    border: 1px solid var(--c-border);
+    border-radius: 5px;
+    padding: 1px 6px;
+    color: var(--c-dark);
+    white-space: nowrap;
+}
+
+/* Info / warning boxes */
+.note {
+    break-inside: avoid;
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin: 12px 0;
+    font-size: 13.5px;
+    line-height: 1.65;
+}
+.note .note-title {
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+}
+.note-yellow {
+    background: rgba(255,212,0,0.13);
+    border: 1px solid rgba(255,212,0,0.55);
+}
+.note-yellow .note-title { color: #8a6d00; }
+.note-dark {
+    background: rgba(15,23,42,0.05);
+    border: 1px solid var(--c-border);
+    border-left: 3px solid var(--c-dark);
+}
+.note-dark .note-title { color: var(--c-dark); }
+
+/* Tables */
+table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 3px 0;
+    break-inside: avoid;
+    margin: 12px 0;
+    background: var(--c-card);
+    font-size: 12.5px;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.06);
+}
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+th {
+    background: var(--c-dark-2);
+    color: #ffffff;
+    text-align: left;
+    padding: 10px 13px;
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.3px;
+    border-radius: 6px;
+}
+td {
+    padding: 9px 13px;
+    border-bottom: 1px solid var(--c-border);
+    vertical-align: top;
+    color: var(--c-text);
+    background: var(--c-card);
+}
+tbody tr:nth-child(odd) td { background: #f1f5f9; }
+tbody tr:last-child td { border-bottom: none; }
+td .mono, th .mono { font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; }
+/* Checklist */
+.check-list { margin: 12px 0; padding: 0; list-style: none; }
+.check-list li {
+    break-inside: avoid;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 10px;
+    padding: 11px 15px;
+    margin-bottom: 8px;
+    font-size: 13.5px;
+}
+.check-box {
+    flex-shrink: 0;
+    width: 18px; height: 18px;
+    border: 2px solid var(--c-dark);
+    border-radius: 5px;
+    margin-top: 2px;
+}
+
+/* Option cards (internet access) */
+.option-card {
+    break-inside: avoid;
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-left: 4px solid var(--c-yellow);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin: 12px 0;
+}
+.option-card .opt-tag {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: var(--c-dark);
+    background: var(--c-yellow);
+    padding: 3px 10px;
+    border-radius: 999px;
+    text-transform: uppercase;
+}
+.option-card .opt-title {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--c-dark);
+    margin-top: 8px;
+}
+
+/* Figure */
+figure {
+    display: block;
+    width: 100%;
+    margin: 14px auto;
+    break-inside: avoid;
+}
+figure img {
+    max-width: 100%;
+    max-height: 420px;
+    height: auto;
+    object-fit: contain;
+    border-radius: 12px;
+    border: 1px solid var(--c-border);
+    box-shadow: 0 2px 10px rgba(15,23,42,0.10);
+    display: block;
+    margin: 0 auto;
+}
+figcaption {
+    text-align: center;
+    font-size: 12px;
+    color: var(--c-muted);
+    margin-top: 8px;
+}
+
+/* ===== ENDING ===== */
+.ending {
+    width: 720px;
+    height: 1020px;
+    box-sizing: border-box;
+    break-before: page;
+    overflow: hidden;
+    position: relative;
+    background: var(--c-dark);
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 60px 70px;
+    box-shadow: 0 0 0 3px var(--c-dark);
+}
+.ending .end-zap {
+    width: 58px; height: 58px;
+    border-radius: 15px;
+    background: var(--c-yellow);
+    color: var(--c-dark);
+    font-size: 30px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 26px;
+}
+.ending .end-title {
+    font-size: 34px;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: -0.5px;
+}
+.ending .end-text {
+    margin-top: 16px;
+    color: #cbd5e1;
+    font-size: 14.5px;
+    line-height: 1.75;
+    max-width: 480px;
+}
+.ending .end-box {
+    margin-top: 30px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 12px;
+    padding: 16px 24px;
+    font-size: 13px;
+    color: #e2e8f0;
+    line-height: 1.9;
+}
+.ending .end-foot {
+    position: absolute;
+    bottom: 44px;
+    left: 70px; right: 70px;
+    border-top: 1px solid rgba(255,255,255,0.12);
+    padding-top: 14px;
+    font-size: 11.5px;
+    color: #94a3b8;
+    letter-spacing: 1px;
+}
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<div class="cover">
+    <div class="bg-deco">
+        <div class="deco-circle-2"></div>
+    </div>
+    <div class="deco-grid"></div>
+    <div class="cover-inner">
+        <div class="zap">&#9889;</div>
+        <div class="tag">Panduan Teknis &middot; Step by Step</div>
+        <div class="title">Panduan Instalasi<br>Portal Laporan</div>
+        <div class="title-hl">TUL III-09</div>
+        <div class="subtitle">
+            Menjalankan website portal laporan pendapatan rekening listrik secara mandiri:
+            database tersimpan di komputer Anda sendiri, dapat diakses dari HP dan jaringan
+            kantor, hingga bisa dibuka dari internet secara aman.
+        </div>
+        <div class="summary-box">
+            <div class="sb-title">Yang Akan Anda Capai</div>
+            <ul>
+                <li>Website portal berjalan penuh di komputer Anda (Node.js + database lokal)</li>
+                <li>Akses online dari HP dan komputer lain dalam jaringan kantor</li>
+                <li>Akses dari internet melalui tunnel aman tanpa mengatur router</li>
+                <li>Jadwal otomatis, backup database, dan praktik keamanan dasar</li>
+            </ul>
+        </div>
+        <div class="meta-row">
+            <div class="meta-chip">
+                <div class="k">Sistem Target</div>
+                <div class="v">Windows 10 / 11</div>
+            </div>
+            <div class="meta-chip">
+                <div class="k">Waktu Instalasi</div>
+                <div class="v">&plusmn; 30 Menit</div>
+            </div>
+            <div class="meta-chip">
+                <div class="k">Tingkat</div>
+                <div class="v">Pemula - Menengah</div>
+            </div>
+        </div>
+    </div>
+    <div class="edition">
+        <span>Portal Laporan TUL III-09 &middot; <span class="ed-strong">Tim Administrasi</span></span>
+        <span>Edisi November 2026</span>
+    </div>
+</div>
+
+<!-- ============ CONTENT ============ -->
+<div class="main-content">
+
+    <!-- BAB 0 -->
+    <div class="chapter-header">
+        <div class="section-tag">Bagian 1</div>
+        <div class="section-title">Gambaran Sistem &amp; Daftar Persiapan</div>
+    </div>
+    <div class="body-text lead">
+        Portal Laporan TUL III-09 adalah aplikasi web yang menampilkan laporan hasil
+        pendapatan rekening listrik bulanan dalam bentuk grafik dan tabel evaluasi. Seluruh
+        aplikasi&nbsp;&mdash; mulai dari halaman upload Excel, dashboard, hingga database&nbsp;&mdash;
+        berjalan di <strong>satu komputer Anda sendiri</strong>. Komputer inilah yang berperan
+        sebagai server; perangkat lain seperti HP atau laptop kolega hanya membuka alamat
+        komputer tersebut melalui browser, tanpa perlu memasang apa pun di sisi mereka.
+    </div>
+    <div class="body-text">
+        Sebelum mulai, pastikan komputer Anda memenuhi tiga prasyarat berikut. Pertama,
+        sistem operasi Windows 10 atau 11 (panduan ini ditulis untuk Windows; pengguna
+        Linux/macOS cukup menyesuaikan perintah terminalnya). Kedua, spesifikasi minimum
+        sangat ringan: prosesor apa pun dari 5 tahun terakhir, RAM 4 GB, dan ruang kosong
+        sekitar 500 MB&nbsp;&mdash; database SQLite yang dipakai aplikasi hanyalah satu file kecil.
+        Ketiga, koneksi internet hanya diperlukan di awal untuk mengunduh dua aplikasi
+        berikut; setelah terpasang, website tetap berjalan walau internet mati.
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th style="width:32%">Perangkat Lunak</th>
+                <th style="width:26%">Fungsi</th>
+                <th style="width:42%">Sumber &amp; Ukuran</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><strong>Node.js</strong> versi LTS 20 atau lebih baru</td>
+                <td>Menjalankan server aplikasi Next.js</td>
+                <td>nodejs.org&nbsp;&mdash; installer &plusmn; 30 MB (npm sudah ikut di dalamnya)</td>
+            </tr>
+            <tr>
+                <td><strong>Folder proyek portal</strong></td>
+                <td>Kode website + konfigurasi database</td>
+                <td>Unduh dari GitHub (ZIP) atau salin folder proyek</td>
+            </tr>
+            <tr>
+                <td><strong>Cloudflared</strong> (opsional)</td>
+                <td>Tunnel aman agar portal bisa dibuka dari internet</td>
+                <td>developers.cloudflare.com&nbsp;&mdash; satu file &plusmn; 25 MB</td>
+            </tr>
+        </tbody>
+    </table>
+    <div class="note note-yellow">
+        <div class="note-title">Catatan Penting</div>
+        Tidak perlu memasang MySQL, PostgreSQL, XAMPP, atau Apache. Database yang dipakai
+        adalah SQLite berbentuk satu file (<span class="cmd-inline">db/custom.db</span>) yang
+        otomatis dibuat oleh aplikasi. Mengelolanya sama mudahnya dengan mengelola file
+        Excel biasa: disalin berarti dibackup, diganti berarti direstorasi.
+    </div>
+
+    <!-- BAB 1 -->
+    <div class="chapter-header">
+        <div class="section-tag">Bagian 2</div>
+        <div class="section-title">Langkah 1&nbsp;&mdash; Pasang Node.js</div>
+    </div>
+    <div class="body-text">
+        Node.js adalah lingkungan kerja yang membuat komputer biasa mampu menjalankan server
+        web modern. Kunjungi <strong>nodejs.org</strong> lalu unduh versi berlabel
+        <strong>LTS</strong> (Long Term Support) karena versi ini paling stabil untuk
+        penggunaan jangka panjang. Jalankan installer dan biarkan semua pilihan pada
+        kondisi default&nbsp;&mdash; khususnya opsi <em>Add to PATH</em> yang sudah dicentang
+        otomatis, karena opsi inilah yang membuat perintah bisa dipanggil dari mana saja.
+        Proses pemasangan selesai dalam dua menit tanpa perlu pengaturan tambahan.
+    </div>
+    <div class="body-text">
+        Setelah selesai, buat verifikasi sederhana. Tekan tombol Windows, ketik
+        <span class="cmd-inline">cmd</span>, lalu buka Command Prompt dan jalankan dua
+        perintah berikut. Jika keduanya menampilkan nomor versi (misalnya
+        v20.18.0 dan 10.8.2), instalasi Anda berhasil sempurna.
+    </div>
+    <div class="cmd"><span class="cmd-line pr1">node -v</span>
+<span class="cmd-line pr1">npm -v</span></div>
+    <div class="note note-dark">
+        <div class="note-title">Jika Perintah Tidak Dikenali</div>
+        Pesan &ldquo;node is not recognized&rdquo; hampir selalu berarti jendela Command
+        Prompt dibuka <em>sebelum</em> instalasi selesai. Tutup jendela tersebut, buka yang
+        baru, lalu ulangi. Bila masih gagal, jalankan kembali installer Node.js dan pastikan
+        opsi <em>Add to PATH</em> tercentang pada langkah pemilihan komponen.
+    </div>
+
+    <!-- BAB 2 -->
+    <div class="chapter-header">
+        <div class="section-tag">Bagian 3</div>
+        <div class="section-title">Langkah 2&nbsp;&mdash; Siapkan Proyek dan Database</div>
+    </div>
+    <div class="body-text">
+        Ambil kode proyek portal ke komputer Anda. Cara termudah: buka halaman repository
+        GitHub tempat proyek disimpan, tekan tombol hijau <strong>Code</strong>, pilih
+        <strong>Download ZIP</strong>, lalu ekstrak ke folder yang mudah dijangkau, misalnya
+        <span class="cmd-inline">C:\Portal-III09</span>. Hindari folder yang mengandung
+        karakter aneh atau berada di dalam OneDrive yang sedang sinkron, karena file
+        database sebaiknya tidak ikut tersinkron otomatis. Pengguna yang terbiasa Git dapat
+        memakai perintah clone seperti berikut.
+    </div>
+    <div class="cmd"><span class="cmd-line pr1">cd C:\Portal-III09</span>
+<span class="cmd-line c"># pasang semua pustaka yang dibutuhkan (sekali saja, sekitar 2 menit)</span>
+<span class="cmd-line pr2">npm install</span></div>
+    <div class="body-text">
+        Berikutnya, buat file bernama <span class="cmd-inline">.env</span> di dalam folder
+        proyek (bisa memakai Notepad) berisi empat baris konfigurasi di bawah ini. File inilah
+        yang menentukan lokasi database, password admin, dan kunci keamanan sesi login.
+        Ganti nilai password dengan kata sandi Anda sendiri sebelum digunakan sungguhan.
+    </div>
+    <div class="cmd"><span class="cmd-line c"># file: C:\Portal-III09\.env</span>
+<span class="cmd-line">DATABASE_URL=file:./db/custom.db</span>
+<span class="cmd-line">ADMIN_PASSWORD=KataSandiAnda123</span>
+<span class="cmd-line">ADMIN_SECRET=kalimat-rahasia-acak-yang-panjang</span>
+<span class="cmd-line">PORT=3000</span></div>
+    <div class="body-text">
+        Terakhir pada bagian ini, siapkan struktur database dengan satu perintah. Prisma
+        akan membaca skema tabel laporan dan target, lalu membuat file
+        <span class="cmd-inline">db\custom.db</span> secara otomatis. Anda tidak perlu
+        mengisi tabel apa pun secara manual&nbsp;&mdash; data masuk lewat fitur upload.
+    </div>
+    <div class="cmd"><span class="cmd-line pr2">npm run db:push</span></div>
+
+    <!-- BAB 3 -->
+    <div class="chapter-header">
+        <div class="section-tag">Bagian 4</div>
+        <div class="section-title">Langkah 3&nbsp;&mdash; Jalankan Website &amp; Isi Data Pertama</div>
+    </div>
+    <div class="body-text">
+        Saatnya menyalakan portal. Jalankan perintah berikut di folder proyek, lalu buka
+        browser dan arahkan ke alamat <span class="cmd-inline">http://localhost:3000</span>.
+        Saat pertama kali dibuka, halaman akan menampilkan panduan singkat karena belum ada
+        laporan. Jangan biarkan jendela Command Prompt ditutup selama portal ingin tetap
+        hidup&nbsp;&mdash; jendela itu adalah servernya.
+    </div>
+    <div class="cmd"><span class="cmd-line pr2">npm run dev</span>
+<span class="cmd-line c"># portal siap di http://localhost:3000  (tekan Ctrl+C untuk berhenti)</span></div>
+    <div class="body-text">
+        Langkah pertama di dalam website: tekan tombol <strong>Login Admin</strong> di kanan
+        atas, masukkan password dari file .env, lalu gunakan tombol <strong>Upload
+        Excel</strong> untuk memasukkan file laporan TUL III-09 (.xlsx / .xls / .csv).
+        Sistem membaca kolom golongan tarif, jumlah pelanggan, lembar rekening, nilai
+        rekening, dan UTS secara otomatis, lengkap dengan pratinjau sebelum data disimpan.
+        Setelah itu buka tab <strong>Evaluasi</strong> dan isi target bulanan melalui tombol
+        <strong>Atur Target Bulanan</strong> agar capaian realisasi dapat dihitung.
+    </div>
+    <figure>
+        <img src="aset-panduan/dashboard.png" alt="Tampilan dashboard portal">
+        <figcaption>Gambar 1. Dashboard portal dengan kartu ringkasan, grafik pendapatan, dan daftar laporan.</figcaption>
+    </figure>
+    <figure>
+        <img src="aset-panduan/evaluasi.png" alt="Tampilan tab evaluasi">
+        <figcaption>Gambar 2. Tab Evaluasi: target vs realisasi, capaian bulanan, dan ringkasan otomatis untuk bahan rapat.</figcaption>
+    </figure>
+    <div class="note note-yellow">
+        <div class="note-title">Mode Harian yang Lebih Cepat</div>
+        Perintah <span class="cmd-inline">npm run dev</span> cocok untuk uji coba. Untuk
+        pemakaian sehari-hari, jalankan sekali <span class="cmd-inline">npm run build</span>
+        (sekitar satu menit), lalu mulai saat itu gunakan
+        <span class="cmd-inline">npm run start</span> setiap kali portal dijalankan. Mode ini
+        lebih cepat, lebih hemat memori, dan tidak menampilkan pesan pengembangan.
+    </div>
+
+    <!-- BAB 4 -->
+    <div class="chapter-header">
+        <div class="section-tag">Bagian 5</div>
+        <div class="section-title">Langkah 4&nbsp;&mdash; Akses dari HP &amp; Komputer Lain (Jaringan Kantor)</div>
+    </div>
+    <div class="body-text">
+        Selama perangkat lain berada pada jaringan Wi-Fi atau LAN yang sama dengan komputer
+        server, mereka bisa membuka portal tanpa konfigurasi tambahan apa pun di sisi mereka.
+        Yang perlu Anda ketahui hanyalah alamat IP lokal komputer server, lalu membuka
+        firewall Windows agar port 3000 dapat diakses.
+    </div>
+    <div class="step-card">
+        <div class="step-head">
+            <div class="step-num">a</div>
+            <div class="step-title">Temukan alamat IP komputer server</div>
+        </div>
+        <p>Buka Command Prompt dan jalankan perintah berikut. Pada bagian <em>Wireless LAN
+        adapter Wi-Fi</em> atau <em>Ethernet adapter</em>, catat baris
+        <strong>IPv4 Address</strong>, misalnya <span class="cmd-inline">192.168.1.10</span>.
+        Alamat inilah yang dibagikan ke rekan kerja Anda.</p>
+        <div class="cmd"><span class="cmd-line pr1">ipconfig</span></div>
+    </div>
+    <div class="step-card">
+        <div class="step-head">
+            <div class="step-num">b</div>
+            <div class="step-title">Buka firewall untuk port 3000</div>
+        </div>
+        <p>Windows memblokir koneksi masuk secara bawaan. Buka Command Prompt sebagai
+        <strong>Administrator</strong> (klik kanan &rarr; Run as administrator) dan jalankan
+        satu perintah berikut, atau lakukan lewat pengaturan Windows Defender Firewall
+        &rarr; Inbound Rules &rarr; New Rule &rarr; Port &rarr; TCP 3000 &rarr; Allow.</p>
+        <div class="cmd"><span class="cmd-line pr1">netsh advfirewall firewall add rule name="Portal III-09" dir=in action=allow protocol=TCP localport=3000</span></div>
+    </div>
+    <div class="step-card">
+        <div class="step-head">
+            <div class="step-num">c</div>
+            <div class="step-title">Buka dari HP atau laptop kolega</div>
+        </div>
+        <p>Sambungkan perangkat ke Wi-Fi yang sama, lalu buka browser dan ketik alamat
+        <span class="cmd-inline">http://192.168.1.10:3000</span> (sesuaikan dengan IP hasil
+        langkah a). Portal akan tampil persis seperti di komputer server, termasuk mode
+        pengunjung tanpa hak upload.</p>
+        <p class="hint">Jika gagal dibuka: pastikan jaringan Windows terdeteksi sebagai
+        <em>Private network</em> (bukan Public), lalu pastikan komputer server sedang
+        menyala dengan jendela server yang tidak tertutup.</p>
+    </div>
+
+    <!-- BAB 5 -->
+    <div class="chapter-header">
+        <div class="section-tag">Bagian 6</div>
+        <div class="section-title">Langkah 5&nbsp;&mdash; Akses dari Internet Secara Aman</div>
+    </div>
+    <div class="body-text">
+        Akses dari luar kantor&nbsp;&mdash; misalnya pimpinan yang berada di rumah&nbsp;&mdash;
+        membutuhkan jembatan dari internet menuju komputer Anda. Ada tiga jalan, dan untuk
+        hampir semua kasus <strong>Opsi A adalah pilihan terbaik</strong>: gratis, satu
+        perintah, otomatis HTTPS, dan tidak menyentuh pengaturan router sama sekali.
+    </div>
+
+    <div class="option-card">
+        <span class="opt-tag">Opsi A &middot; Disarankan</span>
+        <div class="opt-title">Cloudflare Tunnel&nbsp;&mdash; gratis, aman, tanpa set router</div>
+        <p style="margin-top:8px">Unduh <strong>cloudflared</strong> dari situs
+        developers.cloudflare.com (pilih file .exe untuk Windows), letakkan di folder proyek,
+        lalu jalankan perintah berikut di Command Prompt pada folder yang sama:</p>
+        <div class="cmd"><span class="cmd-line pr2">cloudflared tunnel --url http://localhost:3000</span>
+<span class="cmd-line out">https://acak-8123.trycloudflare.com</span></div>
+        <p>Beberapa detik kemudian terminal menampilkan alamat seperti
+        <span class="cmd-inline">https://acak-8123.trycloudflare.com</span>. Bagikan alamat
+        tersebut&nbsp;&mdash; siapa pun yang membukanya dari mana pun akan tersambung ke portal di
+        komputer Anda dengan koneksi terenkripsi HTTPS. Selama jendela ini terbuka, alamat
+        aktif; setiap kali dijalankan ulang alamat berubah, sehingga cocok untuk rapat atau
+        periode evaluasi tertentu. Untuk alamat tetap yang tidak berubah, akun Cloudflare
+        gratis dapat digunakan dengan perintah
+        <span class="cmd-inline">cloudflared tunnel login</span> mengikuti wizard resminya.</p>
+    </div>
+
+    <div class="option-card">
+        <span class="opt-tag">Opsi B</span>
+        <div class="opt-title">ngrok&nbsp;&mdash; alternatif serupa dengan akun gratis</div>
+        <p style="margin-top:8px">Daftar di ngrok.com, unduh dan pasang, jalankan
+        <span class="cmd-inline">ngrok config add-authtoken TOKEN_ANDA</span> sekali, lalu
+        <span class="cmd-inline">ngrok http 3000</span>. Prinsipnya identik dengan Opsi A;
+        cocok jika kantor Anda sudah terbiasa dengan alat ini.</p>
+    </div>
+
+    <div class="option-card">
+        <span class="opt-tag">Opsi C</span>
+        <div class="opt-title">Port forwarding router + DDNS&nbsp;&mdash; untuk pemakaian permanen</div>
+        <p style="margin-top:8px">Terapkan hanya jika Anda paham administrasi jaringan:
+        teruskan port publik (misal 8080) ke IP komputer server port 3000 di pengaturan
+        router, dan gunakan layanan DDNS agar alamat tidak berubah. <strong>Wajib</strong>
+        mengganti password admin menjadi sangat kuat dan mengaktifkan pembatasan agar hanya
+        IP kantor yang diizinkan, karena portal Anda benar-benar terbuka di internet.</p>
+    </div>
+
+    <div class="note note-dark">
+        <div class="note-title">Alternatif Tanpa Menyalakan Komputer Terus-Menerus</div>
+        Jika komputer server tidak mungkin hidup 24 jam, pindahkan portal ke hosting gratis:
+        database dipindahkan ke PostgreSQL gratis (Neon atau Supabase) dengan mengubah satu
+        baris di <span class="cmd-inline">prisma/schema.prisma</span> menjadi
+        <span class="cmd-inline">provider = "postgresql"</span> lalu menjalankan
+        <span class="cmd-inline">npm run db:push</span> ulang, kemudian repo di-push ke GitHub
+        dan dihubungkan ke Vercel. Panduan lengkapnya tersedia pada file README proyek.
+        Dengan cara ini portal hidup 24 jam tanpa komputer Anda, meskipun data tersimpan di
+        cloud, bukan lagi di komputer sendiri.
+    </div>
+
+    <!-- BAB 6 -->
+    <div class="chapter-header">
+        <div class="section-tag">Bagian 7</div>
+        <div class="section-title">Langkah 6&nbsp;&mdash; Otomatis Menyala &amp; Pemeliharaan Rutin</div>
+    </div>
+    <div class="body-text">
+        Agar portal tidak perlu dinyalakan manual setiap pagi, buat berkas
+        <span class="cmd-inline">start-portal.bat</span> di folder proyek berisi dua baris
+        berikut, lalu letakkan <strong>shortcut</strong>-nya ke folder startup Windows
+        (tekan Windows + R, ketik <span class="cmd-inline">shell:startup</span>, Enter).
+        Setiap kali komputer menyala, portal otomatis berjalan di latar belakang.
+    </div>
+    <div class="cmd"><span class="cmd-line c"># isi file start-portal.bat</span>
+<span class="cmd-line">cd /d C:\Portal-III09</span>
+<span class="cmd-line">npm run start</span></div>
+    <div class="body-text">
+        Pemeliharaan bulanan sangat ringkas. Setelah tutup rekening, login sebagai admin dan
+        upload file Excel III-09 periode terbaru; bila periode tersebut pernah diupload
+        dengan angka yang belum final, centang <em>Ganti data lama</em> pada dialog upload
+        agar angka terkorreksi, bukan terduplikasi. Periksa tab Evaluasi untuk melihat
+        capaian terhadap target, dan perbarui target bila ada revisi anggaran.
+    </div>
+    <div class="body-text">
+        Backup adalah kebiasaan wajib. Database seluruh portal hanyalah satu file:
+        <span class="cmd-inline">db\custom.db</span>. Salin file itu setiap akhir bulan ke
+        flashdisk atau folder Google Drive. Untuk memindahkan portal ke komputer baru, cukup
+        salin seluruh folder proyek, pasang Node.js, jalankan
+        <span class="cmd-inline">npm install</span> sekali, dan seluruh data laporan ikut
+        pindah tanpa kehilangan apa pun.
+    </div>
+
+    <!-- BAB 7 -->
+    <div class="chapter-header">
+        <div class="section-tag">Bagian 8</div>
+        <div class="section-title">Praktik Keamanan Dasar</div>
+    </div>
+    <div class="body-text">
+        Karena portal memuat data pendapatan yang bersifat internal, empat kebiasaan berikut
+        menjaga sistem tetap aman dengan usaha minimal. Pertama, gunakan
+        <strong>password admin yang kuat</strong> (minimal 12 karakter, bukan tanggal lahir)
+        pada file .env&nbsp;&mdash; satu-satunya gerbang akses upload dan hapus. Kedua, isi juga
+        <span class="cmd-inline">ADMIN_SECRET</span> dengan kalimat acak panjang karena nilainya
+        dipakai menandatangani sesi login. Ketiga, bagikan URL tunnel hanya kepada orang yang
+        berkepentingan; mode pengunjung memang hanya dapat melihat, tetapi angka pendapatan
+        tetap terbaca. Keempat, pastikan Windows Update berjalan dan komputer server tidak
+        dipakai bersama untuk keperluan pribadi yang berisiko. Dengan tunnel Cloudflare,
+        lalu lintas data sudah terenkripsi HTTPS sehingga tidak ada kredensial yang lewat
+        dalam bentuk terbuka.
+    </div>
+
+    <!-- BAB 8 -->
+    <div class="chapter-header">
+        <div class="section-tag">Bagian 9</div>
+        <div class="section-title">Pemecahan Masalah Cepat</div>
+    </div>
+    <div class="body-text">
+        Hampir semua kendala awal berada pada tujuh situasi berikut dan dapat diselesaikan
+        di bawah lima menit tanpa bantuan teknisi.
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th style="width:30%">Gejala</th>
+                <th style="width:30%">Penyebab Umum</th>
+                <th style="width:40%">Penanganan</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Port 3000 sudah dipakai</td>
+                <td>Portal lain/instance masih hidup</td>
+                <td>Tutup instance lama, atau ganti baris <span class="mono">PORT=3001</span> di .env lalu akses :3001</td>
+            </tr>
+            <tr>
+                <td>HP tidak bisa membuka alamat IP</td>
+                <td>Firewall terblokir / jaringan Public</td>
+                <td>Ulangi langkah firewall Bagian 5; ubah profil jaringan menjadi Private</td>
+            </tr>
+            <tr>
+                <td>Excel gagal dibaca parser</td>
+                <td>File terproteksi password / format lama rusak</td>
+                <td>Buka di Excel &rarr; Save As .xlsx baru tanpa proteksi, lalu upload ulang</td>
+            </tr>
+            <tr>
+                <td>Kolom tidak terdeteksi dengan benar</td>
+                <td>Header memakai istilah tidak lazim</td>
+                <td>Pastikan header memuat kata GOLONGAN, PELANGGAN, LEMBAR, NILAI REKENING, UTS</td>
+            </tr>
+            <tr>
+                <td>Data hilang setelah pindah folder</td>
+                <td>DATABASE_URL menunjuk lokasi lain</td>
+                <td>Pastikan nilai .env tetap <span class="mono">file:./db/custom.db</span> dan file db ikut tersalin</td>
+            </tr>
+            <tr>
+                <td>URL tunnel berubah tiap dijalankan</td>
+                <td>Quick tunnel memang acak</td>
+                <td>Gunakan tunnel ber-account Cloudflare untuk nama domain tetap</td>
+            </tr>
+            <tr>
+                <td>Portal lambat setelah lama dipakai</td>
+                <td>Mode dev, bukan mode produksi</td>
+                <td>Jalankan <span class="mono">npm run build</span> sekali lalu <span class="mono">npm run start</span></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- BAB 9 -->
+    <div class="chapter-header">
+        <div class="section-tag">Bagian 10</div>
+        <div class="section-title">Checklist Akhir Sebelum Dipakai Resmi</div>
+    </div>
+    <div class="body-text">
+        Gunakan daftar berikut sebagai titik serah terima. Jika seluruh kotak tercentang,
+        portal Anda resmi siap dioperasikan dan bahan evaluasi bulanan dapat langsung
+        ditampilkan di rapat.
+    </div>
+    <ul class="check-list">
+        <li><span class="check-box"></span><span>Node.js terpasang&nbsp;&mdash; <span class="cmd-inline">node -v</span> dan <span class="cmd-inline">npm -v</span> menampilkan versi.</span></li>
+        <li><span class="check-box"></span><span>File .env berisi password admin kuat dan ADMIN_SECRET acak.</span></li>
+        <li><span class="check-box"></span><span><span class="cmd-inline">npm install</span> dan <span class="cmd-inline">npm run db:push</span> selesai tanpa error.</span></li>
+        <li><span class="check-box"></span><span>Portal terbuka di localhost:3000 dan login admin berhasil.</span></li>
+        <li><span class="check-box"></span><span>File Excel III-09 pertama berhasil diupload dan grafik tampil.</span></li>
+        <li><span class="check-box"></span><span>Target bulanan sudah diisi dan tab Evaluasi menampilkan capaian.</span></li>
+        <li><span class="check-box"></span><span>Akses dari HP di Wi-Fi kantor berhasil lewat alamat IP.</span></li>
+        <li><span class="check-box"></span><span>Shortcut startup dipasang dan backup database pertama disimpan.</span></li>
+    </ul>
+
+    <!-- BAB 10 -->
+    <div class="chapter-header">
+        <div class="section-tag">Bagian 11</div>
+        <div class="section-title">Memaksimalkan Portal sebagai Bahan Rapat Evaluasi</div>
+    </div>
+    <div class="body-text">
+        Setelah portal hidup stabil, nilai terbesarnya muncul saat rapat evaluasi bulanan.
+        Sebelum pertemuan, pastikan tiga hal sudah segar: laporan bulan terakhir sudah
+        diupload, target tahun berjalan sudah diperbarui bila ada revisi anggaran, dan tab
+        Evaluasi menampilkan capaian periode berjalan. Buka portal di laptop ruang rapat
+        melalui alamat IP kantor atau URL tunnel, lalu perbesar tampilan browser
+        (Ctrl + Plus) agar grafik terbaca dari barisan belakang. Ringkasan Evaluasi Otomatis
+        pada tab Evaluasi sudah menuliskan temuan utama dalam kalimat siap-baca&nbsp;&mdash;
+        posisi realisasi terhadap target, pertumbuhan dibanding bulan sebelumnya, golongan
+        kontributor terbesar, hingga golongan yang menurun dan layak ditanyakan sebabnya.
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th style="width:34%">Fitur Portal</th>
+                <th style="width:66%">Kegunaan di Rapat Evaluasi</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><strong>Kartu Capaian YTD</strong></td>
+                <td>Pembuka rapat: satu angka posisi realisasi tahun berjalan terhadap target akumulasi.</td>
+            </tr>
+            <tr>
+                <td><strong>Grafik Target vs Realisasi</strong></td>
+                <td>Membahas bulan-bulan yang meleset dan menandai tren naik/turun antar periode.</td>
+            </tr>
+            <tr>
+                <td><strong>Tabel Evaluasi Bulanan</strong></td>
+                <td>Rincian per bulan: capaian berwarna, selisih Rupiah, dan perbandingan bulan sebelumnya.</td>
+            </tr>
+            <tr>
+                <td><strong>Kontribusi Golongan</strong></td>
+                <td>Menelusuri golongan tarif mana yang menyumbang terbesar dan mana yang tertinggal.</td>
+            </tr>
+            <tr>
+                <td><strong>Ringkasan Otomatis</strong></td>
+                <td>Bahan narasi notula: temuan kunci sudah tertulis dalam kalimat utuh.</td>
+            </tr>
+        </tbody>
+    </table>
+    <div class="note note-dark">
+        <div class="note-title">Kebiasaan Bulanan yang Disarankan</div>
+        Tanggal 1&ndash;5 setiap bulan: upload laporan periode sebelumnya, cek kembali target,
+        simpan salinan <span class="cmd-inline">db\custom.db</span>, lalu bagikan URL tunnel
+        kepada peserta rapat yang hadir daring. Lima belas menit persiapan ini membuat seluruh
+        rapat berfokus pada analisis, bukan lagi pada pengecekan angka manual.
+    </div>
+
+</div>
+<div class="ending">
+    <div class="end-zap">&#9889;</div>
+    <div class="end-title">Portal Siap<br>Menjadi Bahan Evaluasi</div>
+    <div class="end-text">
+        Dari komputer sendiri ke seluruh ruang rapat. Unggah laporan, bacalah capaian,
+        dan diskusikan angka&nbsp;&mdash; bukan lagi lampiran Excel yang tersebar.
+    </div>
+    <div class="end-box">
+        Portal Laporan TUL III-09&nbsp;&mdash; Dashboard &amp; Evaluasi Pendapatan Rekening Listrik<br>
+        Panduan Instalasi &middot; Edisi November 2026
+    </div>
+    <div class="end-foot">Dokumen internal &middot; hanya untuk keperluan operasional unit</div>
+</div>
+
+</body>
+</html>

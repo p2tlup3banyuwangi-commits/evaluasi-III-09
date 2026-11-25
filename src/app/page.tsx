@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Toaster, toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Zap,
   LogIn,
@@ -12,11 +13,15 @@ import {
   FileSpreadsheet,
   ShieldCheck,
   Database,
+  LayoutDashboard,
+  ClipboardCheck,
 } from "lucide-react";
 import { LoginDialog } from "@/components/portal/login-dialog";
 import { UploadDialog } from "@/components/portal/upload-dialog";
 import { DetailDialog } from "@/components/portal/report-detail-dialog";
 import { Dashboard } from "@/components/portal/dashboard";
+import { EvaluasiPanel, type TargetItem } from "@/components/portal/evaluasi-panel";
+import { TargetDialog } from "@/components/portal/target-dialog";
 import type { Laporan } from "@/lib/types";
 
 export default function Home() {
@@ -27,6 +32,8 @@ export default function Home() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [detail, setDetail] = useState<Laporan | null>(null);
   const [membuatDemo, setMembuatDemo] = useState(false);
+  const [targets, setTargets] = useState<TargetItem[]>([]);
+  const [targetOpen, setTargetOpen] = useState(false);
 
   const muatData = useCallback(async () => {
     try {
@@ -35,6 +42,16 @@ export default function Home() {
       setLaporanList(Array.isArray(data.laporan) ? data.laporan : []);
     } catch {
       // diamkan saat jaringan bermasalah, data lama tetap tampil
+    }
+  }, []);
+
+  const muatTarget = useCallback(async () => {
+    try {
+      const res = await fetch("/api/target");
+      const data = await res.json();
+      setTargets(Array.isArray(data.targets) ? data.targets : []);
+    } catch {
+      // diamkan
     }
   }, []);
 
@@ -50,10 +67,10 @@ export default function Home() {
 
   useEffect(() => {
     (async () => {
-      await Promise.all([cekAuth(), muatData()]);
+      await Promise.all([cekAuth(), muatData(), muatTarget()]);
       setMemuatAwal(false);
     })();
-  }, [cekAuth, muatData]);
+  }, [cekAuth, muatData, muatTarget]);
 
   async function handleHapus(l: Laporan) {
     const res = await fetch(`/api/laporan/${l.id}`, { method: "DELETE" });
@@ -205,12 +222,40 @@ export default function Home() {
             )}
           </div>
         ) : (
-          <Dashboard
-            laporanList={laporanList}
-            isAdmin={isAdmin}
-            onDelete={handleHapus}
-            onOpenDetail={setDetail}
-          />
+          <Tabs defaultValue="dashboard" className="space-y-6">
+            <TabsList className="grid w-full max-w-md grid-cols-2 bg-white p-1">
+              <TabsTrigger
+                value="dashboard"
+                className="gap-2 data-[state=active]:bg-[#0f172a] data-[state=active]:text-[#FFD400]"
+              >
+                <LayoutDashboard className="h-4 w-4" /> Dashboard
+              </TabsTrigger>
+              <TabsTrigger
+                value="evaluasi"
+                className="gap-2 data-[state=active]:bg-[#0f172a] data-[state=active]:text-[#FFD400]"
+              >
+                <ClipboardCheck className="h-4 w-4" /> Evaluasi
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="dashboard">
+              <Dashboard
+                laporanList={laporanList}
+                isAdmin={isAdmin}
+                onDelete={handleHapus}
+                onOpenDetail={setDetail}
+              />
+            </TabsContent>
+
+            <TabsContent value="evaluasi">
+              <EvaluasiPanel
+                laporanList={laporanList}
+                targets={targets}
+                isAdmin={isAdmin}
+                onOpenTarget={() => setTargetOpen(true)}
+              />
+            </TabsContent>
+          </Tabs>
         )}
       </main>
 
@@ -235,6 +280,12 @@ export default function Home() {
       />
       <UploadDialog open={uploadOpen} onOpenChange={setUploadOpen} onSaved={muatData} />
       <DetailDialog laporan={detail} onOpenChange={(o) => !o && setDetail(null)} />
+      <TargetDialog
+        open={targetOpen}
+        onOpenChange={setTargetOpen}
+        onSaved={muatTarget}
+        tahunAwal={laporanList[0]?.tahun}
+      />
     </div>
   );
 }

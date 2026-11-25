@@ -31,6 +31,19 @@ export async function POST(request: NextRequest) {
     if (existing) continue;
 
     const factor = 0.96 + Math.random() * 0.09; // variasi antar bulan
+    const barisData = DEMO_BASE.map((g, i) => {
+      const pelanggan = Math.round(g.pelanggan * factor);
+      return {
+        golongan: g.golongan,
+        jumlahPelanggan: pelanggan,
+        lembarRekening: pelanggan,
+        nilaiRekening: Math.round(pelanggan * g.nilaiPerPlg * factor * (1 + Math.random() * 0.04)),
+        uangSusulan: i === 2 ? Math.round(12000000 * factor) : 0,
+        urutan: i,
+      };
+    });
+    const totalRealisasi = barisData.reduce((a, b) => a + b.nilaiRekening, 0);
+
     await db.laporan.create({
       data: {
         judul: `Laporan TUL III-09 - ${["", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"][bulan]} ${tahun} (DEMO)`,
@@ -38,20 +51,16 @@ export async function POST(request: NextRequest) {
         tahun,
         namaFile: `demo-tul-iii-09-${tahun}-${String(bulan).padStart(2, "0")}.xlsx`,
         catatan: "Data contoh untuk pengujian dashboard. Hapus setelah data asli diupload.",
-        baris: {
-          create: DEMO_BASE.map((g, i) => {
-            const pelanggan = Math.round(g.pelanggan * factor);
-            return {
-              golongan: g.golongan,
-              jumlahPelanggan: pelanggan,
-              lembarRekening: pelanggan,
-              nilaiRekening: Math.round(pelanggan * g.nilaiPerPlg * factor * (1 + Math.random() * 0.04)),
-              uangSusulan: i === 2 ? Math.round(12000000 * factor) : 0,
-              urutan: i,
-            };
-          }),
-        },
+        baris: { create: barisData },
       },
+    });
+
+    // Target demo: sekitar 92-108% dari realisasi agar evaluasi bervariasi
+    const nilaiTarget = Math.round(totalRealisasi * (0.92 + Math.random() * 0.16));
+    await db.target.upsert({
+      where: { bulan_tahun: { bulan, tahun } },
+      update: { nilai: nilaiTarget },
+      create: { bulan, tahun, nilai: nilaiTarget },
     });
     created.push(`${tahun}-${String(bulan).padStart(2, "0")}`);
   }
