@@ -151,3 +151,11 @@ Lalu di [vercel.com](https://vercel.com): **Import Project** → pilih repo → 
 ### Dashboard HTML standalone
 
 `download/dashboard-tul-iii09-oktober.html` — versi satu file (tanpa server, tanpa CDN) dari dashboard evaluasi Oktober: bisa dibuka langsung di browser, dikirim via WhatsApp/email, ditempel ke Vercel sebagai halaman statis, atau dicetak ke PDF untuk bahan rapat review.
+
+### Halaman Login HTML standalone
+
+`download/login-portal-tul-iii09.html` — menu user login + matriks hak akses (ADMIN / UP3 / ULP) dalam satu file. Keduanya sudah disalin ke `public/` sehingga ikut ter-deploy ke Vercel:
+
+- `/login-portal-tul-iii09.html` — halaman login; bila dibuka di domain yang sama dengan aplikasi, form langsung mengarah ke `/api/auth/login`. Di luar domain aplikasi, isi **Alamat Server API** pada bagian Pengaturan Server (mis. `https://portal-anda.vercel.app`). Tanpa server, tersedia **Mode Demo** (akun `admin`/`up3`/`ulp`).
+- `/dashboard-tul-iii09-oktober.html` — ringkasan dashboard Oktober tanpa login.
+- Matriks hak akses: semua peran dapat login, unggah Excel, dan melihat dashboard; **hanya ADMIN** yang bisa membuat/mengelola pengguna dan mengatur target.
