@@ -1,0 +1,38 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Satu file Excel TUL III-09 yang diupload (satu periode bulanan)
+model Laporan {
+  id         String   @id @default(cuid())
+  judul      String   // contoh: "Laporan TUL III-09 - November 2026"
+  bulan      Int      // 1-12
+  tahun      Int      // contoh: 2026
+  namaFile   String   // nama file Excel asli
+  catatan    String?
+  uploadedAt DateTime @default(now())
+  baris      LaporanBaris[]
+
+  @@index([tahun, bulan])
+}
+
+// Satu baris data per golongan tarif dalam laporan
+model LaporanBaris {
+  id              String  @id @default(cuid())
+  laporanId       String
+  laporan         Laporan @relation(fields: [laporanId], references: [id], onDelete: Cascade)
+  golongan        String  // contoh: "R1/TR 900 VA", "B1 1300 VA", "PJU"
+  jumlahPelanggan Float?
+  lembarRekening  Float?
+  nilaiRekening   Float   // nilai rekening dalam Rupiah
+  uangSusulan     Float?  // Uang Tagihan Susulan (UTS/P2TL)
+  urutan          Int     // urutan baris asli di Excel
+  keterangan      String?
+
+  @@index([laporanId])
+}
