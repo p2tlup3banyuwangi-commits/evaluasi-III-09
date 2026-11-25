@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login Portal TUL III-09 — PT PLN (Persero)</title>
+<style>
+:root{
+  --kuning:#FFD400; --kuning2:#FFB300; --biru:#3B82F6; --biru2:#60A5FA;
+  --hijau:#22C55E; --hijau2:#34D399; --merah:#EF4444; --navy:#041630;
+  --bg:#0b1b34; --bg2:#133072; --card:rgba(255,255,255,.06); --card2:rgba(255,255,255,.10);
+  --line:rgba(255,255,255,.10); --line2:rgba(255,255,255,.18);
+  --teks:#EAF1FB; --redup:#94A8C7; --redup2:#6B7FA3;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  color:var(--teks); min-height:100vh; overflow-x:hidden;
+  background:radial-gradient(1100px 560px at 88% -8%,rgba(255,212,0,.08),transparent 60%),
+             radial-gradient(900px 520px at -10% 108%,rgba(59,130,246,.12),transparent 60%),
+             linear-gradient(160deg,var(--bg) 0%,var(--bg2) 100%);
+  background-attachment:scroll;
+}
+/* ---------- dekorasi latar ---------- */
+.orb{position:fixed;border-radius:50%;filter:blur(95px);opacity:.15;pointer-events:none;z-index:0}
+.orb1{width:440px;height:440px;background:var(--kuning);top:-170px;right:-130px;animation:apung 17s ease-in-out infinite alternate}
+.orb2{width:400px;height:400px;background:var(--biru);bottom:-150px;left:-130px;animation:apung 21s ease-in-out infinite alternate-reverse}
+.orb3{width:230px;height:230px;background:var(--kuning2);top:44%;left:46%;opacity:.07;animation:apung 14s ease-in-out infinite alternate}
+@keyframes apung{from{transform:translate(0,0) scale(1)}to{transform:translate(26px,-32px) scale(1.07)}}
+.grid-bg{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.05;
+  background-image:linear-gradient(#FFD400 1px,transparent 1px),linear-gradient(90deg,#FFD400 1px,transparent 1px);
+  background-size:44px 44px}
+.wrap{position:relative;z-index:1}
+svg.ic{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:inline-block;vertical-align:-.14em}
+svg.ic.penuh{fill:currentColor;stroke:none}
+
+/* ---------- hero ---------- */
+.hero{display:grid;grid-template-columns:1.08fr .92fr;min-height:100vh}
+.kiri{padding:44px 52px;display:flex;flex-direction:column;justify-content:space-between;position:relative}
+.merek{display:flex;align-items:center;gap:14px}
+.logo{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,var(--kuning),var(--kuning2));
+  display:flex;align-items:center;justify-content:center;box-shadow:0 8px 28px rgba(255,212,0,.35);flex-shrink:0;
+  animation:denyut 3.2s ease-in-out infinite}
+@keyframes denyut{0%,100%{box-shadow:0 8px 28px rgba(255,212,0,.30)}50%{box-shadow:0 8px 40px rgba(255,212,0,.55)}}
+.logo svg{width:30px;height:30px;color:#0f172a}
+.merek small{display:block;color:var(--kuning);font-weight:700;letter-spacing:.18em;font-size:11px;text-transform:uppercase}
+.merek b{font-size:16px;letter-spacing:.02em}
+.hero-judul{margin-top:52px;max-width:640px}
+h1{font-size:clamp(32px,4.4vw,52px);font-weight:800;line-height:1.12;letter-spacing:-.01em}
+h1 .hl{color:var(--kuning);position:relative;display:inline-block}
+h1 .hl::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:8px;border-radius:4px;background:rgba(255,212,0,.28)}
+.lead{margin-top:16px;max-width:540px;color:var(--redup);font-size:15px;line-height:1.65}
+.fitur{margin-top:34px;display:grid;gap:11px;max-width:560px}
+.fcard{display:flex;gap:12px;align-items:flex-start;padding:13px 15px;border:1px solid var(--line);
+  background:rgba(255,255,255,.045);border-radius:14px;backdrop-filter:blur(6px);transition:background .25s,transform .25s}
+.fcard:hover{background:var(--card2);transform:translateX(4px)}
+.ficon{width:38px;height:38px;border-radius:10px;background:rgba(255,212,0,.14);display:flex;align-items:center;
+  justify-content:center;flex-shrink:0;color:var(--kuning);font-size:18px}
+.fcard b{display:block;font-size:14px;margin-bottom:3px}
+.fcard span{font-size:12.5px;color:var(--redup);line-height:1.5}
+.kiri-foot{margin-top:40px;padding-top:16px;border-top:1px solid rgba(255,212,0,.25);
+  font-size:12px;color:var(--redup2);letter-spacing:.02em}
+
+/* ---------- panel login ---------- */
+.kanan{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:44px 22px;position:relative;gap:14px}
+.kartu{width:min(440px,100%);background:rgba(8,20,42,.66);border:1px solid var(--line2);border-radius:22px;
+  padding:30px 30px 26px;backdrop-filter:blur(16px);box-shadow:0 26px 70px rgba(0,0,0,.5);position:relative;overflow:hidden}
+.kartu::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--kuning),var(--kuning2),transparent)}
+.logo-mobile{display:none;width:58px;height:58px;border-radius:16px;background:linear-gradient(135deg,var(--kuning),var(--kuning2));
+  align-items:center;justify-content:center;margin:0 auto 14px;box-shadow:0 10px 30px rgba(255,212,0,.35)}
+.logo-mobile svg{width:32px;height:32px;color:#0f172a}
+.kartu h2{font-size:23px;font-weight:800;text-align:center}
+.sub{text-align:center;color:var(--redup);font-size:13px;margin-top:6px;line-height:1.5}
+.medan{margin-top:16px}
+.medan label{display:block;font-size:12.5px;font-weight:600;color:var(--redup);margin-bottom:7px;letter-spacing:.03em}
+.kotak-input{position:relative}
+.kotak-input .ikon-kiri{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--redup2);font-size:16px;pointer-events:none}
+.kotak-input input{width:100%;height:47px;border-radius:12px;border:1px solid var(--line2);
+  background:rgba(255,255,255,.06);color:var(--teks);font-size:15px;padding:0 42px 0 38px;outline:none;
+  font-family:inherit;transition:border-color .2s,box-shadow .2s,background .2s}
+.kotak-input input:focus{border-color:var(--kuning);box-shadow:0 0 0 3px rgba(255,212,0,.18);background:rgba(255,255,255,.09)}
+.kotak-input input::placeholder{color:var(--redup2)}
+.togle-mata{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--redup2);
+  cursor:pointer;padding:8px;font-size:16px;display:flex;align-items:center}
+.togle-mata:hover{color:var(--teks)}
+.kesalahan{display:none;margin-top:14px;padding:10px 13px;border-radius:11px;font-size:13px;line-height:1.5;
+  background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4);color:#FCA5A5}
+.kesalahan.tampak{display:flex;gap:9px;align-items:flex-start}
+.btn-masuk{margin-top:18px;width:100%;height:49px;border:none;border-radius:12px;cursor:pointer;
+  background:linear-gradient(135deg,var(--kuning),var(--kuning2));color:#0f172a;font-size:15.5px;font-weight:800;
+  letter-spacing:.02em;display:flex;align-items:center;justify-content:center;gap:9px;font-family:inherit;
+  box-shadow:0 10px 30px rgba(255,212,0,.22);transition:transform .2s,box-shadow .2s,filter .2s}
+.btn-masuk:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 14px 38px rgba(255,212,0,.32);filter:brightness(1.03)}
+.btn-masuk:disabled{opacity:.55;cursor:not-allowed}
+.spinner{width:17px;height:17px;border-radius:50%;border:2.5px solid rgba(15,23,42,.3);border-top-color:#0f172a;animation:putar .7s linear infinite}
+@keyframes putar{to{transform:rotate(360deg)}}
+.status-server{margin-top:15px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--redup)}
+.titik{width:8px;height:8px;border-radius:50%;background:var(--redup2);flex-shrink:0;transition:background .3s}
+.titik.ok{background:var(--hijau);box-shadow:0 0 9px rgba(34,197,94,.7)}
+.titik.gagal{background:#FBBF24;box-shadow:0 0 9px rgba(251,191,36,.6)}
+.demo{margin-top:14px;border:1px dashed rgba(255,212,0,.35);border-radius:13px;padding:12px 13px;background:rgba(255,212,0,.05)}
+.demo p{font-size:11.5px;color:var(--redup);margin-bottom:9px;line-height:1.5}
+.demo p b{color:var(--kuning)}
+.baris-chip{display:flex;gap:8px;flex-wrap:wrap}
+.chip{flex:1;min-width:104px;display:flex;flex-direction:column;gap:2px;align-items:center;padding:8px 6px;cursor:pointer;
+  border-radius:10px;border:1px solid rgba(255,212,0,.30);background:rgba(255,212,0,.07);color:var(--teks);
+  font-family:inherit;transition:background .2s,transform .2s}
+.chip:hover{background:rgba(255,212,0,.16);transform:translateY(-1px)}
+.chip code{font-size:13px;font-weight:700;color:var(--kuning);font-family:Consolas,Menlo,monospace}
+.chip small{font-size:10px;color:var(--redup);letter-spacing:.06em}
+.pengaturan{margin-top:13px;border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.pengaturan summary{list-style:none;cursor:pointer;padding:11px 14px;font-size:12.5px;font-weight:600;color:var(--redup);
+  display:flex;align-items:center;gap:8px;user-select:none}
+.pengaturan summary::-webkit-details-marker{display:none}
+.pengaturan summary:hover{color:var(--teks)}
+.pengaturan summary .panah{margin-left:auto;transition:transform .25s;font-size:11px}
+.pengaturan[open] summary .panah{transform:rotate(180deg)}
+.isi-pengaturan{padding:4px 14px 14px;display:grid;gap:10px}
+.isi-pengaturan .medan{margin-top:0}
+.isi-pengaturan input{height:40px;font-size:13.5px;padding:0 12px 0 12px}
+.catatan-input{font-size:11px;color:var(--redup2);line-height:1.55}
+.baris-tombol-peng{display:flex;gap:8px}
+.btn-kecil{flex:1;height:36px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.06);
+  color:var(--teks);font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:6px;transition:background .2s}
+.btn-kecil:hover{background:var(--card2)}
+.catatan-peran{margin-top:14px;padding:11px 13px;border-radius:11px;background:rgba(59,130,246,.08);
+  border:1px solid rgba(59,130,246,.28);font-size:12px;line-height:1.65;color:var(--redup)}
+.catatan-peran code{font-family:Consolas,Menlo,monospace;color:var(--biru2);font-weight:700;font-size:11.5px}
+.catatan-peran b{color:var(--teks)}
+.sesi-strip{display:none;width:min(440px,100%);padding:11px 16px;border-radius:13px;background:rgba(34,197,94,.10);
+  border:1px solid rgba(34,197,94,.35);font-size:12.5px;align-items:center;gap:10px;flex-wrap:wrap}
+.sesi-strip.tampak{display:flex}
+.sesi-strip b{color:var(--hijau2)}
+.sesi-strip .sp{color:var(--redup2);font-size:11px}
+.sesi-strip a{color:var(--kuning);font-weight:700;text-decoration:none;cursor:pointer}
+.pancing{font-size:12px;color:var(--redup2)}
+.pancing a{color:var(--kuning);text-decoration:none;font-weight:600;cursor:pointer}
+
+/* ---------- seksi umum ---------- */
+.seksi{max-width:1080px;margin:0 auto;padding:64px 24px 10px}
+.judul-seksi{display:flex;align-items:center;gap:12px;font-size:24px;font-weight:800}
+.judul-seksi::before{content:"";width:24px;height:4px;border-radius:3px;background:var(--kuning);flex-shrink:0}
+.ket-seksi{margin-top:10px;color:var(--redup);font-size:14px;line-height:1.65;max-width:760px}
+
+/* ---------- kartu peran ---------- */
+.kartu-peran{margin-top:26px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.rcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;position:relative;overflow:hidden;
+  transition:transform .25s,box-shadow .25s,background .25s}
+.rcard:hover{transform:translateY(-4px);background:var(--card2);box-shadow:0 16px 40px rgba(0,0,0,.35)}
+.rcard::before{content:"";position:absolute;top:0;left:0;right:0;height:3px}
+.rcard.a::before{background:linear-gradient(90deg,var(--kuning),transparent)}
+.rcard.u::before{background:linear-gradient(90deg,var(--biru2),transparent)}
+.rcard.l::before{background:linear-gradient(90deg,var(--hijau2),transparent)}
+.rcard .kepala{display:flex;align-items:center;gap:11px}
+.ricon{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.rcard.a .ricon{background:rgba(255,212,0,.14);color:var(--kuning)}
+.rcard.u .ricon{background:rgba(96,165,250,.14);color:var(--biru2)}
+.rcard.l .ricon{background:rgba(52,211,153,.13);color:var(--hijau2)}
+.rcard b{font-size:16px}
+.tag{display:inline-block;margin-top:3px;font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;padding:3px 9px;border-radius:999px}
+.rcard.a .tag{background:rgba(255,212,0,.13);color:var(--kuning)}
+.rcard.u .tag{background:rgba(96,165,250,.13);color:var(--biru2)}
+.rcard.l .tag{background:rgba(52,211,153,.13);color:var(--hijau2)}
+.rcard p{margin-top:12px;font-size:12.8px;color:var(--redup);line-height:1.65}
+.rcard ul{margin-top:11px;list-style:none;display:grid;gap:7px}
+.rcard li{font-size:12.3px;color:var(--redup);display:flex;gap:8px;align-items:flex-start;line-height:1.5}
+.rcard li svg{color:var(--hijau2);flex-shrink:0;margin-top:2px;font-size:13px}
+.rcard li.tidak svg{color:var(--redup2)}
+.rcard li.khusus{color:var(--kuning);font-weight:600}
+.rcard li.khusus svg{color:var(--kuning)}
+
+/* ---------- tabel matriks ---------- */
+.bungkus-tabel{margin-top:26px;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--card)}
+.scroll-x{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:640px}
+th,td{padding:13px 18px;text-align:left;font-size:13.5px;border-bottom:1px solid rgba(255,255,255,.07)}
+thead th{background:rgba(255,255,255,.05);font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--redup)}
+thead th.kol-peran{text-align:center}
+tbody tr:last-child td{border-bottom:none}
+tbody tr{transition:background .2s}
+tbody tr:hover{background:rgba(255,255,255,.035)}
+th .dot-peran{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+th.pr-a .dot-peran{background:var(--kuning);box-shadow:0 0 8px rgba(255,212,0,.6)}
+th.pr-u .dot-peran{background:var(--biru2);box-shadow:0 0 8px rgba(96,165,250,.6)}
+th.pr-l .dot-peran{background:var(--hijau2);box-shadow:0 0 8px rgba(52,211,153,.6)}
+td.peran{text-align:center}
+.tanda{display:inline-flex;width:26px;height:26px;border-radius:50%;align-items:center;justify-content:center;font-size:14px}
+.tanda.ya{background:rgba(34,197,94,.14);border:1px solid rgba(34,197,94,.4);color:var(--hijau2)}
+.tanda.tidak{background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--redup2);font-size:12px}
+tr.sorot{background:rgba(255,212,0,.06)}
+tr.sorot td:first-child{border-left:3px solid var(--kuning)}
+tr.sorot .tanda.ya{background:rgba(255,212,0,.16);border-color:rgba(255,212,0,.5);color:var(--kuning)}
+.label-sorot{display:inline-block;margin-left:9px;font-size:9.5px;font-weight:800;letter-spacing:.1em;padding:2.5px 8px;
+  border-radius:999px;background:rgba(255,212,0,.15);border:1px solid rgba(255,212,0,.45);color:var(--kuning);vertical-align:1px;white-space:nowrap}
+.banner-admin{margin-top:18px;display:flex;gap:13px;align-items:flex-start;padding:15px 17px;border-radius:14px;
+  background:rgba(255,212,0,.07);border:1px solid rgba(255,212,0,.38)}
+.banner-admin .ikon{width:38px;height:38px;border-radius:11px;background:rgba(255,212,0,.15);color:var(--kuning);
+  display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0}
+.banner-admin b{color:var(--kuning)}
+.banner-admin p{font-size:13px;color:var(--redup);line-height:1.65;margin-top:3px}
+
+/* ---------- akun awal ---------- */
+.dua-kolom{margin-top:26px;display:grid;grid-template-columns:1.25fr .75fr;gap:16px;align-items:stretch}
+.kotak{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 22px}
+.kotak h3{font-size:15px;margin-bottom:12px;display:flex;align-items:center;gap:9px}
+.kotak h3 svg{color:var(--kuning);font-size:17px}
+.tabel-akun{width:100%;min-width:0}
+.tabel-akun th,.tabel-akun td{padding:9px 10px;font-size:12.8px}
+.tabel-akun code{font-family:Consolas,Menlo,monospace;color:var(--kuning);font-weight:700;font-size:12.5px;
+  background:rgba(255,212,0,.08);padding:2px 7px;border-radius:6px}
+.lencana{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.08em;padding:3px 9px;border-radius:999px}
+.lencana.la{background:rgba(255,212,0,.14);color:var(--kuning)}
+.lencana.lu{background:rgba(96,165,250,.14);color:var(--biru2)}
+.lencana.ll{background:rgba(52,211,153,.14);color:var(--hijau2)}
+td .unit{color:var(--redup2);font-size:11.5px}
+.langkah{list-style:none;display:grid;gap:11px;margin-top:4px}
+.langkah li{display:flex;gap:11px;font-size:12.8px;color:var(--redup);line-height:1.6}
+.langkah .no{width:22px;height:22px;border-radius:50%;background:rgba(255,212,0,.13);border:1px solid rgba(255,212,0,.4);
+  color:var(--kuning);font-weight:800;font-size:11.5px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.langkah code{font-family:Consolas,Menlo,monospace;color:var(--biru2);font-size:11.8px;background:rgba(59,130,246,.1);padding:1px 5px;border-radius:5px}
+
+/* ---------- footer ---------- */
+footer{margin-top:56px;border-top:1px solid var(--line);padding:22px 24px;display:flex;justify-content:center;gap:8px;
+  flex-wrap:wrap;font-size:12px;color:var(--redup2)}
+footer b{color:var(--redup)}
+
+/* ---------- overlay sukses ---------- */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(2,8,20,.72);backdrop-filter:blur(7px);
+  display:flex;align-items:center;justify-content:center;padding:22px}
+.overlay[hidden]{display:none}
+.kartu-sukses{width:min(430px,100%);background:rgba(10,22,44,.94);border:1px solid var(--line2);border-radius:22px;
+  padding:32px 30px 26px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.86);opacity:0}to{transform:scale(1);opacity:1}}
+.lingkar-cek{width:72px;height:72px;border-radius:50%;margin:0 auto;background:rgba(34,197,94,.13);
+  border:2px solid rgba(34,197,94,.5);display:flex;align-items:center;justify-content:center;font-size:34px;color:var(--hijau2);
+  animation:denyutCek 2.4s ease-in-out infinite}
+@keyframes denyutCek{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.35)}50%{box-shadow:0 0 0 13px rgba(34,197,94,0)}}
+.kartu-sukses h3{margin-top:16px;font-size:21px;font-weight:800}
+.lencana-demo{display:none;margin:10px auto 0;width:max-content;font-size:10.5px;font-weight:800;letter-spacing:.14em;
+  padding:4px 12px;border-radius:999px;background:rgba(251,191,36,.14);border:1px solid rgba(251,191,36,.5);color:#FBBF24}
+.lencana-demo.tampak{display:block}
+.kotak-profil{margin-top:16px;padding:14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.kotak-profil .nm{font-size:16px;font-weight:700}
+.kotak-profil .rl{margin-top:8px}
+.kotak-profil .un{margin-top:4px;font-size:12px;color:var(--redup2)}
+.aksi-sukses{margin-top:18px;display:grid;gap:9px}
+.btn-aksi{height:45px;border-radius:12px;border:none;cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;transition:transform .2s,filter .2s}
+.btn-aksi.utama{background:linear-gradient(135deg,var(--kuning),var(--kuning2));color:#0f172a;box-shadow:0 8px 24px rgba(255,212,0,.22)}
+.btn-aksi.kedua{background:rgba(59,130,246,.14);border:1px solid rgba(59,130,246,.4);color:var(--biru2)}
+.btn-aksi.nol{background:none;border:1px solid var(--line);color:var(--redup)}
+.btn-aksi:hover{transform:translateY(-1px);filter:brightness(1.06)}
+.catatan-ganti{margin-top:13px;font-size:11px;color:var(--redup2);line-height:1.6}
+
+/* ---------- responsif ---------- */
+@media (max-width:980px){
+  .hero{grid-template-columns:1fr}
+  .kiri{padding:34px 24px 8px}
+  .hero-judul{margin-top:30px}
+  .fitur{margin-top:22px}
+  .kiri-foot{margin-top:22px}
+  .kanan{padding:30px 20px 44px}
+  .logo-mobile{display:flex}
+  .merek .teks-merek{display:none}
+  .kartu-peran,.dua-kolom{grid-template-columns:1fr}
+}
+@media (max-width:520px){
+  .kiri{padding:26px 18px 6px}
+  .kartu{padding:24px 20px 20px}
+  .fcard span{font-size:11.5px}
+}
+@media print{
+  .orb,.grid-bg,.kanan,.overlay,.anim-masuk{display:none!important}
+  body{background:#fff!important;color:#111!important}
+  .rcard,.bungkus-tabel,.kotak{border-color:#ccc;background:#fff}
+  .hero{display:block;min-height:auto}
+  .kiri{display:none}
+  th,td{border-color:#ddd;color:#111}
+  thead th{color:#333}
+  .fcard{display:none}
+}
+.anim-masuk{animation:masuk .6s cubic-bezier(.2,.8,.3,1) both}
+@keyframes masuk{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.d1{animation-delay:.05s}.d2{animation-delay:.12s}.d3{animation-delay:.19s}.d4{animation-delay:.26s}.d5{animation-delay:.33s}.d6{animation-delay:.4s}
+</style>
+</head>
+<body>
+<div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div>
+<div class="grid-bg"></div>
+
+<div class="wrap">
+  <!-- ============ HERO + LOGIN ============ -->
+  <section class="hero">
+    <div class="kiri">
+      <div>
+        <div class="merek anim-masuk d1">
+          <div class="logo"><svg class="ic penuh" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+          <div class="teks-merek">
+            <small>PT PLN (Persero)</small>
+            <b>Portal Laporan TUL III-09</b>
+          </div>
+        </div>
+        <div class="hero-judul anim-masuk d2">
+          <h1>Menu Login &amp; <span class="hl">Matriks Hak Akses</span> Pengguna</h1>
+          <p class="lead">Satu pintu masuk untuk tiga peran — <b style="color:var(--kuning)">ADMIN</b>, <b style="color:var(--biru2)">UP3</b>, dan <b style="color:var(--hijau2)">ULP</b>. Hanya ADMIN yang dapat membuat pengguna; UP3 dan ULP mengunggah serta meninjau laporan unit masing-masing.</p>
+        </div>
+        <div class="fitur">
+          <div class="fcard anim-masuk d3">
+            <div class="ficon"><svg class="ic" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></div>
+            <div><b>Matriks Hak Akses 3 Peran</b><span>ADMIN penuh · UP3 pengelola unit · ULP petugas — pembagian wewenang jelas.</span></div>
+          </div>
+          <div class="fcard anim-masuk d4">
+            <div class="ficon"><svg class="ic" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+            <div><b>Hanya Admin Bisa Bikin User</b><span>Pembuatan akun ULP / UP3 dilakukan oleh ADMIN lewat menu Pengguna.</span></div>
+          </div>
+          <div class="fcard anim-masuk d5">
+            <div class="ficon"><svg class="ic" viewBox="0 0 24 24"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/><polyline points="16 16 12 12 8 16"/></svg></div>
+            <div><b>Terhubung API Portal</b><span>Menunggu ke server Vercel/Next.js Anda (POST /api/auth/login) — atau pakai Mode Demo.</span></div>
+          </div>
+          <div class="fcard anim-masuk d6">
+            <div class="ficon"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+            <div><b>Password Terenkripsi scrypt</b><span>Sesi berbasis cookie HMAC 7 hari; akun bisa dinonaktifkan admin kapan saja.</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="kiri-foot">TUL III-09 AP2T Versi Pusat &nbsp;·&nbsp; Validasi TOTAL = LPB + Pascabayar &nbsp;·&nbsp; Rekonsiliasi EIS TUL III-07</p>
+    </div>
+
+    <div class="kanan">
+      <div class="sesi-strip" id="sesiStrip">
+        <svg class="ic" viewBox="0 0 24 24" style="color:var(--hijau2)"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/></svg>
+        <span>Sesi tersimpan: <b id="sesiNama">—</b></span>
+        <span class="sp" id="sesiPeran"></span>
+        <a id="sesiBuka">Buka dashboard</a>
+        <a id="sesiKeluar" style="color:#FCA5A5">Keluar</a>
+      </div>
+
+      <form class="kartu anim-masuk d3" id="formLogin" autocomplete="on">
+        <div class="logo-mobile"><svg class="ic penuh" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+        <h2>Selamat Datang</h2>
+        <p class="sub">Masuk untuk mengunggah &amp; meninjau laporan TUL III-09</p>
+
+        <div class="medan">
+          <label for="username">Username</label>
+          <div class="kotak-input">
+            <span class="ikon-kiri"><svg class="ic" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+            <input id="username" type="text" placeholder="mis. admin" autocomplete="username" required>
+          </div>
+        </div>
+
+        <div class="medan">
+          <label for="password">Password</label>
+          <div class="kotak-input">
+            <span class="ikon-kiri"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+            <input id="password" type="password" placeholder="Masukkan password" autocomplete="current-password" required>
+            <button type="button" class="togle-mata" id="togleMata" aria-label="Tampilkan password">
+              <svg class="ic" id="icMata" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="kesalahan" id="kesalahan"></div>
+
+        <button class="btn-masuk" id="btnMasuk" type="submit">
+          <svg class="ic penuh" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Masuk Portal
+        </button>
+
+        <div class="status-server"><span class="titik" id="titikServer"></span><span id="teksServer">Memeriksa koneksi ke server API&hellip;</span></div>
+
+        <div class="demo">
+          <p><b>Isi cepat akun demo</b> — klik untuk mengisi form (Mode Demo aktif otomatis bila server tidak terjangkau):</p>
+          <div class="baris-chip">
+            <button type="button" class="chip" data-u="admin" data-p="admin123"><code>admin</code><small>ADMIN</small></button>
+            <button type="button" class="chip" data-u="up3" data-p="up3123"><code>up3</code><small>UP3</small></button>
+            <button type="button" class="chip" data-u="ulp" data-p="ulp123"><code>ulp</code><small>ULP</small></button>
+          </div>
+        </div>
+
+        <details class="pengaturan" id="pengaturan">
+          <summary>
+            <svg class="ic" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+            Pengaturan Server
+            <span class="panah">&#9662;</span>
+          </summary>
+          <div class="isi-pengaturan">
+            <div class="medan">
+              <label for="inApi">Alamat Server API</label>
+              <div class="kotak-input">
+                <input id="inApi" type="text" placeholder="mis. https://portal-tul.vercel.app">
+              </div>
+            </div>
+            <div class="medan">
+              <label for="inApp">URL Dashboard Aplikasi (setelah login)</label>
+              <div class="kotak-input">
+                <input id="inApp" type="text" placeholder="mis. https://portal-tul.vercel.app">
+              </div>
+            </div>
+            <p class="catatan-input">Kosongkan bila file ini berada di domain yang sama dengan aplikasi (mis. di folder <code style="font-family:monospace;color:var(--biru2)">public/</code> Next.js). Bila diisi, login diarahkan ke server tersebut.</p>
+            <div class="baris-tombol-peng">
+              <button type="button" class="btn-kecil" id="btnSimpan"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Simpan</button>
+              <button type="button" class="btn-kecil" id="btnUji"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>Uji Koneksi</button>
+            </div>
+          </div>
+        </details>
+
+        <div class="catatan-peran">
+          Tiga peran masuk lewat satu pintu ini: <code>ADMIN</code> (penuh), <code>UP3</code> (pengelola unit), <code>ULP</code> (petugas).
+          <b>Hanya ADMIN yang dapat membuat pengguna</b> — akun UP3 &amp; ULP dibuat admin melalui menu <b>Pengguna</b>.
+        </div>
+      </form>
+
+      <p class="pancing anim-masuk d5">Lihat ringkasan laporan tanpa login: <a href="dashboard-tul-iii09-oktober.html">Dashboard HTML Oktober 2026</a></p>
+    </div>
+  </section>
+
+  <!-- ============ MATRIKS HAK AKSES ============ -->
+  <section class="seksi" id="matriks">
+    <h2 class="judul-seksi anim-masuk">Matriks Hak Akses — ADMIN / UP3 / ULP</h2>
+    <p class="ket-seksi anim-masuk d1">Pembagian wewenang sesuai implementasi portal: semua peran dapat masuk dan mengelola laporan, sementara administrasi pengguna dan target pendapatan menjadi hak eksklusif ADMIN.</p>
+
+    <div class="kartu-peran">
+      <div class="rcard a anim-masuk d1">
+        <div class="kepala">
+          <div class="ricon"><svg class="ic" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></div>
+          <div><b>ADMIN</b><br><span class="tag">Akses Penuh</span></div>
+        </div>
+        <p>Administrator portal. Mengelola seluruh laporan, target, dan akun pengguna.</p>
+        <ul>
+          <li><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Semua fitur UP3 &amp; ULP</li>
+          <li><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Atur target pendapatan bulanan</li>
+          <li class="khusus"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Buat &amp; kelola akun pengguna (satu-satunya)</li>
+        </ul>
+      </div>
+      <div class="rcard u anim-masuk d2">
+        <div class="kepala">
+          <div class="ricon"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div>
+          <div><b>UP3</b><br><span class="tag">Pengelola Unit</span></div>
+        </div>
+        <p>Pengelola unit UP3. Mengunggah dan meninjau laporan tingkat unitnya.</p>
+        <ul>
+          <li><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Lihat dashboard evaluasi</li>
+          <li><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Unggah Excel laporan bulanan</li>
+          <li class="tidak"><svg class="ic" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>Tidak bisa membuat pengguna</li>
+          <li class="tidak"><svg class="ic" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>Tidak ada menu Target &amp; Pengguna</li>
+        </ul>
+      </div>
+      <div class="rcard l anim-masuk d3">
+        <div class="kepala">
+          <div class="ricon"><svg class="ic" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+          <div><b>ULP</b><br><span class="tag">Petugas ULP</span></div>
+        </div>
+        <p>Petugas Unit Layanan Pelayanan. Mengunggah dan meninjau laporan ULP-nya.</p>
+        <ul>
+          <li><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Lihat dashboard evaluasi</li>
+          <li><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Unggah Excel laporan bulanan</li>
+          <li class="tidak"><svg class="ic" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>Tidak bisa membuat pengguna</li>
+          <li class="tidak"><svg class="ic" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>Tidak ada menu Target &amp; Pengguna</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="bungkus-tabel anim-masuk d2">
+      <div class="scroll-x">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:52%">Hak Akses</th>
+              <th class="kol-peran pr-a"><span class="dot-peran"></span>ADMIN</th>
+              <th class="kol-peran pr-u"><span class="dot-peran"></span>UP3</th>
+              <th class="kol-peran pr-l"><span class="dot-peran"></span>ULP</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Masuk &amp; melihat dashboard evaluasi TUL III-09</td>
+              <td class="peran"><span class="tanda ya"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span></td>
+              <td class="peran"><span class="tanda ya"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span></td>
+              <td class="peran"><span class="tanda ya"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span></td>
+            </tr>
+            <tr>
+              <td>Unggah Excel laporan bulanan (Laporan 1 &amp; 2 + EIS III-07)</td>
+              <td class="peran"><span class="tanda ya"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span></td>
+              <td class="peran"><span class="tanda ya"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span></td>
+              <td class="peran"><span class="tanda ya"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span></td>
+            </tr>
+            <tr>
+              <td>Grafik, tabel detail, validasi TOTAL = LPB + Pasca, cetak PDF</td>
+              <td class="peran"><span class="tanda ya"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span></td>
+              <td class="peran"><span class="tanda ya"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span></td>
+              <td class="peran"><span class="tanda ya"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span></td>
+            </tr>
+            <tr>
+              <td>Atur target pendapatan bulanan</td>
+              <td class="peran"><span class="tanda ya"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span></td>
+              <td class="peran"><span class="tanda tidak"><svg class="ic" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg></span></td>
+              <td class="peran"><span class="tanda tidak"><svg class="ic" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg></span></td>
+            </tr>
+            <tr>
+              <td>Melihat daftar akun pengguna</td>
+              <td class="peran"><span class="tanda ya"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span></td>
+              <td class="peran"><span class="tanda tidak"><svg class="ic" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg></span></td>
+              <td class="peran"><span class="tanda tidak"><svg class="ic" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg></span></td>
+            </tr>
+            <tr class="sorot">
+              <td>Membuat pengguna baru (ULP / UP3 / ADMIN)<span class="label-sorot">KHUSUS ADMIN</span></td>
+              <td class="peran"><span class="tanda ya"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span></td>
+              <td class="peran"><span class="tanda tidak"><svg class="ic" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg></span></td>
+              <td class="peran"><span class="tanda tidak"><svg class="ic" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg></span></td>
+            </tr>
+            <tr>
+              <td>Mengubah data &amp; menonaktifkan akun pengguna</td>
+              <td class="peran"><span class="tanda ya"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span></td>
+              <td class="peran"><span class="tanda tidak"><svg class="ic" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg></span></td>
+              <td class="peran"><span class="tanda tidak"><svg class="ic" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg></span></td>
+            </tr>
+            <tr>
+              <td>Keluar (logout)</td>
+              <td class="peran"><span class="tanda ya"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span></td>
+              <td class="peran"><span class="tanda ya"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span></td>
+              <td class="peran"><span class="tanda ya"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="banner-admin anim-masuk d3">
+      <div class="ikon"><svg class="ic" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></div>
+      <div>
+        <b>Kebijakan portal: yang bisa bikin user hanya ADMIN.</b>
+        <p>Akun UP3 dan ULP dibuat oleh ADMIN melalui menu <b>Pengguna</b>. UP3 dan ULP tidak memiliki tombol/menu pengguna sama sekali, dan API pembuatan akun menolak permintaan selain ADMIN (401). Pembagian unit dicatat pada akun (mis. ULP BANYUWANGI KOTA, UP3 BANYUWANGI).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ AKUN AWAL + DEPLOY ============ -->
+  <section class="seksi">
+    <h2 class="judul-seksi anim-masuk">Akun Awal &amp; Cara Menghubungkan ke Vercel</h2>
+    <div class="dua-kolom">
+      <div class="kotak anim-masuk d1">
+        <h3><svg class="ic" viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>Akun bawaan (tersedia di database)</h3>
+        <div class="scroll-x">
+          <table class="tabel-akun">
+            <thead><tr><th>Username</th><th>Password</th><th>Peran</th><th>Unit</th></tr></thead>
+            <tbody>
+              <tr><td><code>admin</code></td><td><code>admin123</code></td><td><span class="lencana la">ADMIN</span></td><td class="unit">Seluruh portal</td></tr>
+              <tr><td><code>up3</code></td><td><code>up3123</code></td><td><span class="lencana lu">UP3</span></td><td class="unit">UP3 BANYUWANGI</td></tr>
+              <tr><td><code>ulp</code></td><td><code>ulp123</code></td><td><span class="lencana ll">ULP</span></td><td class="unit">ULP BANYUWANGI KOTA</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin-top:12px;font-size:11.5px;color:var(--redup2);line-height:1.6">Akun lain dibuat oleh ADMIN lewat menu Pengguna. Segera ganti password bawaan pada deployment produksi.</p>
+      </div>
+      <div class="kotak anim-masuk d2">
+        <h3><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>Menghubungkan ke aplikasi online</h3>
+        <ul class="langkah">
+          <li><span class="no">1</span><span>Salin file ini ke folder <code>public/</code> proyek Next.js di GitHub, lalu deploy ke Vercel — login otomatis mengarah ke API yang sama.</span></li>
+          <li><span class="no">2</span><span>Buka terpisah? Isi <b>Alamat Server API</b> di Pengaturan Server, mis. <code>https://portal-tul.vercel.app</code>.</span></li>
+          <li><span class="no">3</span><span>Login sukses → sesi cookie tersimpan, klik <b>Buka Dashboard Aplikasi</b> untuk masuk ke portal lengkap.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <svg class="ic penuh" viewBox="0 0 24 24" style="color:var(--kuning);font-size:13px"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    <span><b>Portal Login TUL III-09</b> — Laporan Penjualan Tenaga Listrik AP2T · PT PLN (Persero)</span>
+  </footer>
+</div>
+
+<!-- ============ OVERLAY SUKSES ============ -->
+<div class="overlay" id="overlay" hidden>
+  <div class="kartu-sukses">
+    <div class="lingkar-cek"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+    <h3 id="judulSukses">Login Berhasil</h3>
+    <div class="lencana-demo" id="lencanaDemo">MODE DEMO — TANPA SERVER</div>
+    <div class="kotak-profil">
+      <div class="nm" id="proNama">—</div>
+      <div class="rl"><span class="lencana" id="proPeran">—</span></div>
+      <div class="un" id="proUnit"></div>
+    </div>
+    <div class="aksi-sukses">
+      <a class="btn-aksi utama" id="btnBukaAplikasi" href="/">Buka Dashboard Aplikasi</a>
+      <a class="btn-aksi kedua" href="dashboard-tul-iii09-oktober.html">Ringkasan HTML Oktober 2026</a>
+      <button class="btn-aksi nol" id="btnTutup" type="button">Kembali ke Halaman Login</button>
+    </div>
+    <p class="catatan-ganti" id="catatanSukses">Sesi berlaku 7 hari. Hanya ADMIN yang melihat menu Pengguna &amp; Target setelah masuk.</p>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(s){ return document.querySelector(s); };
+  var LS = { api:"tul_api_base", app:"tul_app_url", user:"tul_user" };
+  var DEMO = {
+    admin: { password:"admin123", nama:"Administrator", role:"ADMIN", ulp:null },
+    up3:   { password:"up3123",   nama:"Pengelola UP3", role:"UP3",  ulp:"UP3 BANYUWANGI" },
+    ulp:   { password:"ulp123",   nama:"Petugas ULP",   role:"ULP",  ulp:"ULP BANYUWANGI KOTA" }
+  };
+  var LABEL = { ADMIN:"ADMIN — Akses Penuh", UP3:"UP3 — Pengelola Unit", ULP:"ULP — Petugas" };
+  var WARNA = { ADMIN:"#FFD400", UP3:"#60A5FA", ULP:"#34D399" };
+  var serverOk = null; // null = belum tahu, true/false
+
+  var elUsername=$("#username"), elPassword=$("#password"), elErr=$("#kesalahan"), elBtn=$("#btnMasuk");
+  var elTitik=$("#titikServer"), elTeksServer=$("#teksServer");
+
+  function apiBase(){ var v=(localStorage.getItem(LS.api)||"").trim(); return v.replace(/\/+$/,""); }
+  function appUrl(){ var v=(localStorage.getItem(LS.app)||"").trim(); return v.replace(/\/+$/,""); }
+
+  function tampilError(pesan){
+    elErr.innerHTML = '<svg class="ic" viewBox="0 0 24 24" style="flex-shrink:0;margin-top:1px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg><span>'+pesan+'</span>';
+    elErr.classList.add("tampak");
+  }
+  function bersihError(){ elErr.classList.remove("tampak"); elErr.innerHTML=""; }
+
+  function setStatus(ok, teks){
+    elTitik.className = "titik " + (ok===true ? "ok" : (ok===false ? "gagal" : ""));
+    elTeksServer.textContent = teks;
+  }
+
+  function ambilDenganTimeout(url, opsi, ms){
+    var ctrl = new AbortController();
+    var t = setTimeout(function(){ ctrl.abort(); }, ms||6000);
+    return fetch(url, Object.assign({}, opsi, { signal: ctrl.signal }))
+      .finally(function(){ clearTimeout(t); });
+  }
+
+  function ujiKoneksi(diam){
+    setStatus(null, "Memeriksa koneksi ke server API…");
+    var base = apiBase();
+    ambilDenganTimeout(base + "/api/db-status", { method:"GET" }, 6000)
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        serverOk = !!(d && d.terhubung);
+        if (serverOk) setStatus(true, "Server API terhubung" + (d.supabase ? " (Supabase)" : "") + " — login berfungsi penuh.");
+        else setStatus(false, "Server merespons, tetapi database belum terhubung — Mode Demo tersedia.");
+        if (!diam && !serverOk) tampilError("Server merespons namun database belum siap. Jalankan SQL setup Supabase, atau pakai Mode Demo.");
+      })
+      .catch(function(){
+        serverOk = false;
+        setStatus(false, "Server API tidak terjangkau — Mode Demo aktif. Atur Alamat Server API bila sudah deploy.");
+      });
+  }
+
+  // ---------- overlay ----------
+  function lencanaPeran(role){
+    var map = { "la":"ADMIN","lu":"UP3","ll":"ULP" };
+    var kelas = role==="ADMIN" ? "la" : (role==="UP3" ? "lu" : "ll");
+    var el = $("#proPeran");
+    el.className = "lencana " + kelas;
+    el.textContent = LABEL[role] || role;
+    el.style.background = "rgba(255,255,255,.06)";
+    el.style.color = WARNA[role] || "#EAF1FB";
+    el.style.border = "1px solid " + (WARNA[role] || "#6B7FA3");
+  }
+
+  function tampilSukses(user, demo){
+    $("#proNama").textContent = user.nama;
+    lencanaPeran(user.role);
+    $("#proUnit").textContent = user.ulp ? ("Unit: " + user.ulp) : "Unit: seluruh portal";
+    $("#lencanaDemo").classList.toggle("tampak", !!demo);
+    $("#judulSukses").textContent = demo ? "Login Demo Berhasil" : "Login Berhasil";
+    $("#catatanSukses").textContent = demo
+      ? "Mode demo hanya simulasi tampilan — data asli ada di aplikasi portal setelah server terhubung."
+      : "Sesi berlaku 7 hari. Hanya ADMIN yang melihat menu Pengguna & Target setelah masuk.";
+    $("#overlay").hidden = false;
+    simpanSesi(user, demo);
+  }
+
+  function simpanSesi(user, demo){
+    try { localStorage.setItem(LS.user, JSON.stringify({ user:user, demo:!!demo })); } catch(e){}
+    muatSesiStrip();
+  }
+  function hapusSesi(){ try { localStorage.removeItem(LS.user); } catch(e){} muatSesiStrip(); }
+
+  function muatSesiStrip(){
+    var sesi = null;
+    try { sesi = JSON.parse(localStorage.getItem(LS.user) || "null"); } catch(e){}
+    var strip = $("#sesiStrip");
+    if (sesi && sesi.user){
+      $("#sesiNama").textContent = sesi.user.nama;
+      $("#sesiPeran").textContent = (sesi.demo ? "demo · " : "") + sesi.user.role + (sesi.user.ulp ? " · " + sesi.user.ulp : "");
+      strip.classList.add("tampak");
+    } else {
+      strip.classList.remove("tampak");
+    }
+  }
+
+  // ---------- login ----------
+  function masukDemo(){
+    var u = elUsername.value.trim().toLowerCase(), p = elPassword.value;
+    var akun = DEMO[u];
+    if (!akun || akun.password !== p){
+      tampilError("Server tidak terjangkau dan akun tidak cocok dengan akun demo (admin / up3 / ulp). Isi Alamat Server API pada Pengaturan Server untuk login asli.");
+      return;
+    }
+    tampilSukses({ nama:akun.nama, role:akun.role, ulp:akun.ulp, username:u }, true);
+  }
+
+  $("#formLogin").addEventListener("submit", function(e){
+    e.preventDefault();
+    bersihError();
+    var u = elUsername.value.trim(), p = elPassword.value;
+    if (!u || !p){ tampilError("Username dan password wajib diisi."); return; }
+    elBtn.disabled = true;
+    elBtn.innerHTML = '<span class="spinner"></span> Memproses…';
+    var selesai = function(){ elBtn.disabled=false; elBtn.innerHTML='<svg class="ic penuh" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Masuk Portal'; };
+
+    if (serverOk === false){ masukDemo(); selesai(); return; }
+
+    ambilDenganTimeout(apiBase() + "/api/auth/login", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      credentials:"include",
+      body: JSON.stringify({ username:u, password:p })
+    }, 8000)
+    .then(function(res){
+      return res.json().then(function(d){ return { ok:res.ok, d:d }; });
+    })
+    .then(function(h){
+      selesai();
+      if (!h.ok){ tampilError((h.d && h.d.error) || "Login gagal. Periksa username/password."); return; }
+      if (h.d && h.d.user) tampilSukses(h.d.user, false);
+      else tampilError("Respons server tidak dikenali.");
+    })
+    .catch(function(){
+      selesai();
+      serverOk = false;
+      setStatus(false, "Server API tidak terjangkau — Mode Demo aktif.");
+      masukDemo();
+    });
+  });
+
+  // ---------- interaksi kecil ----------
+  document.querySelectorAll(".chip").forEach(function(c){
+    c.addEventListener("click", function(){
+      elUsername.value = c.getAttribute("data-u");
+      elPassword.value = c.getAttribute("data-p");
+      bersihError();
+      elUsername.focus();
+    });
+  });
+  $("#togleMata").addEventListener("click", function(){
+    var inp = elPassword;
+    var buka = inp.type === "password";
+    inp.type = buka ? "text" : "password";
+    $("#icMata").innerHTML = buka
+      ? '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>'
+      : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+  });
+  $("#btnSimpan").addEventListener("click", function(){
+    localStorage.setItem(LS.api, $("#inApi").value.trim());
+    localStorage.setItem(LS.app, $("#inApp").value.trim());
+    bersihError();
+    ujiKoneksi(true);
+    $("#teksServer").textContent = "Pengaturan disimpan — " + $("#teksServer").textContent;
+  });
+  $("#btnUji").addEventListener("click", function(){
+    localStorage.setItem(LS.api, $("#inApi").value.trim());
+    localStorage.setItem(LS.app, $("#inApp").value.trim());
+    ujiKoneksi(false);
+  });
+  $("#btnTutup").addEventListener("click", function(){ $("#overlay").hidden = true; });
+  $("#btnBukaAplikasi").addEventListener("click", function(ev){
+    ev.preventDefault();
+    var tujuan = appUrl() || apiBase() || "/";
+    window.location.href = tujuan;
+  });
+  $("#sesiBuka").addEventListener("click", function(){
+    var tujuan = appUrl() || apiBase() || "/";
+    window.location.href = tujuan;
+  });
+  $("#sesiKeluar").addEventListener("click", function(){
+    hapusSesi();
+    $("#overlay").hidden = true;
+    try { fetch(apiBase() + "/api/auth/logout", { method:"POST", credentials:"include" }); } catch(e){}
+  });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && !$("#overlay").hidden) $("#overlay").hidden = true;
+  });
+
+  // ---------- init ----------
+  $("#inApi").value = localStorage.getItem(LS.api) || "";
+  $("#inApp").value = localStorage.getItem(LS.app) || "";
+  muatSesiStrip();
+  ujiKoneksi(true);
+})();
+</script>
+</body>
+</html>
