@@ -120,3 +120,25 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* ====== Cetak / PDF ====== */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white !important;
+  }
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+  .rounded-2xl,
+  .rounded-xl {
+    break-inside: avoid;
+    box-shadow: none !important;
+  }
+  table {
+    font-size: 9px !important;
+  }
+}

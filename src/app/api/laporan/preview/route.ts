@@ -1,33 +1,39 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminRequest } from "@/lib/auth";
-import { parseIII09 } from "@/lib/parse-iii09";
+import { parseFiles } from "@/lib/parse-ap2t";
 
+export const maxDuration = 60;
+
+/** POST parse file Excel yang diunggah, tanpa menyimpan. Admin only. */
 export async function POST(request: NextRequest) {
   if (!isAdminRequest(request)) {
-    return NextResponse.json({ error: "Hanya admin yang dapat mengupload laporan." }, { status: 401 });
+    return NextResponse.json({ error: "Hanya admin yang dapat mengunggah laporan." }, { status: 401 });
   }
 
+  let form: FormData;
   try {
-    const formData = await request.formData();
-    const file = formData.get("file");
-    if (!(file instanceof File)) {
-      return NextResponse.json({ error: "File Excel tidak ditemukan." }, { status: 400 });
-    }
-    if (!/\.(xlsx|xls|xlsm|csv)$/i.test(file.name)) {
-      return NextResponse.json({ error: "Format file harus .xlsx, .xls, atau .csv" }, { status: 400 });
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      return NextResponse.json({ error: "Ukuran file maksimal 10 MB." }, { status: 400 });
-    }
-
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const result = parseIII09(buffer, file.name);
-    return NextResponse.json({ ok: true, namaFile: file.name, ...result });
-  } catch (err) {
-    console.error("Preview parse error:", err);
-    return NextResponse.json(
-      { error: "Gagal membaca file Excel. Pastikan file tidak rusak dan terproteksi password." },
-      { status: 400 }
-    );
+    form = await request.formData();
+  } catch {
+    return NextResponse.json({ error: "Permintaan tidak valid." }, { status: 400 });
   }
+
+  const files = form.getAll("files").filter((f): f is File => f instanceof File);
+  if (files.length === 0) {
+    return NextResponse.json({ error: "Tidak ada file yang dipilih." }, { status: 400 });
+  }
+  const MAX = 10 * 1024 * 1024;
+  const buffers: { name: string; buffer: Buffer }[] = [];
+  for (const f of files) {
+    const nama = f.name.toLowerCase();
+    if (!nama.endsWith(".xls") && !nama.endsWith(".xlsx")) {
+      return NextResponse.json({ error: `File "${f.name}" bukan format Excel (.xls/.xlsx).` }, { status: 400 });
+    }
+    if (f.size > MAX) {
+      return NextResponse.json({ error: `File "${f.name}" melebihi batas 10 MB.` }, { status: 400 });
+    }
+    buffers.push({ name: f.name, buffer: Buffer.from(await f.arrayBuffer()) });
+  }
+
+  const groups = parseFiles(buffers);
+  return NextResponse.json({ groups, jumlahFile: files.length });
 }

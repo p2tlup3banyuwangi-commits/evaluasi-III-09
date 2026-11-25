@@ -7,42 +7,144 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Satu file Excel TUL III-09 yang diupload (satu periode bulanan)
+// Satu periode laporan bulanan (kumpulan file Excel TUL III-09 AP2T)
 model Laporan {
   id         String   @id @default(cuid())
-  judul      String   // contoh: "Laporan TUL III-09 - November 2026"
   bulan      Int      // 1-12
-  tahun      Int      // contoh: 2026
-  namaFile   String   // nama file Excel asli
+  tahun      Int
+  unit       String   // contoh: UP3 BANYUWANGI
+  uid        String   // contoh: UID JAWA TIMUR
+  pembukuan  String?  // PLUS / MINUS
+  status     String?  // Closing / dll
   catatan    String?
   uploadedAt DateTime @default(now())
-  baris      LaporanBaris[]
+  bagian     Bagian[]
+  eis        Eis?
 
+  @@unique([tahun, bulan, unit])
   @@index([tahun, bulan])
 }
 
-// Satu baris data per golongan tarif dalam laporan
-model LaporanBaris {
-  id              String  @id @default(cuid())
-  laporanId       String
-  laporan         Laporan @relation(fields: [laporanId], references: [id], onDelete: Cascade)
-  golongan        String  // contoh: "R1/TR 900 VA", "B1 1300 VA", "PJU"
-  jumlahPelanggan Float?
-  lembarRekening  Float?
-  nilaiRekening   Float   // nilai rekening dalam Rupiah
-  uangSusulan     Float?  // Uang Tagihan Susulan (UTS/P2TL)
-  urutan          Int     // urutan baris asli di Excel
-  keterangan      String?
+// Bagian laporan: LPB / PASCA / TOTAL, untuk Laporan 1 (mutlak) dan Laporan 2 (rata-rata & kumulatif)
+model Bagian {
+  id        String  @id @default(cuid())
+  laporan   Laporan @relation(fields: [laporanId], references: [id], onDelete: Cascade)
+  laporanId String
+  jenis     String  // LPB | PASCA | TOTAL
+  tipe      String  // LAP1 (mutlak) | LAP2 (rata-rata & s/d akhir bulan)
+  sumber    String  // upload | hitung (dihitung otomatis bila TOTAL tidak diunggah)
+  baris     Baris[]
 
   @@index([laporanId])
+}
+
+// Baris data per golongan tarif
+model Baris {
+  id         String  @id @default(cuid())
+  bagian     Bagian  @relation(fields: [bagianId], references: [id], onDelete: Cascade)
+  bagianId   String
+  label      String  // "S.1 / 450 VA I", "JUMLAH S", "JUMLAH"
+  kategori   String? // S | R | B | I | P | T | C | L
+  jenisBaris String  // detail | subtotal | total
+  urutan     Int
+  // Laporan 1 (mutlak)
+  pelanggan  Float?
+  daya       Float? // VA
+  kwh        Float?
+  kwhLwbp    Float?
+  kwhWbp     Float?
+  kvarh      Float?
+  biayaBeban Float?
+  biayaKwh   Float?
+  biayaKvarh Float?
+  ttlb       Float?
+  jumlah     Float? // total rupiah (12=8+9+10+11)
+  // Laporan 2 (rata-rata)
+  vaPerPel   Float?
+  kwhPerPel  Float?
+  rpPerKwh   Float?
+  jamNyala   Float?
+  // Laporan 2 (kumulatif s/d akhir bulan)
+  kwhYtd        Float?
+  kvarhYtd      Float?
+  bebanYtd      Float?
+  kwhBiayaYtd   Float?
+  kvarhBiayaYtd Float?
+  ttlbYtd       Float?
+  jumlahYtd     Float?
+  rpPerKwhYtd   Float?
+
+  @@index([bagianId])
+}
+
+// File EIS TUL III-07 (opsional) untuk rekonsiliasi & catatan LPB
+model Eis {
+  id        String  @id @default(cuid())
+  laporan   Laporan @relation(fields: [laporanId], references: [id], onDelete: Cascade)
+  laporanId String  @unique
+  namaFile  String
+  // Rekap baris kunci
+  iii07NormalPlg Float?
+  iii07NormalTot Float?
+  subTotal1Plg Float?
+  subTotal1Kwh Float?
+  subTotal1Tot Float?
+  subTotal2Plg Float?
+  subTotal2Kwh Float?
+  subTotal2Tot Float?
+  nettoPlg     Float?
+  nettoKwh     Float?
+  nettoTot     Float?
+  iii09Hal1Plg     Float?
+  iii09Hal1Kwh     Float?
+  iii09Hal1Beban   Float?
+  iii09Hal1KwhRp   Float?
+  iii09Hal1KvarhRp Float?
+  iii09Hal1Tot     Float?
+  selisihPlg Float?
+  selisihKwh Float?
+  selisihTot Float?
+  ytdLaluPlg Float?
+  ytdLaluKwh Float?
+  ytdLaluTot Float?
+  ytdIniPlg  Float?
+  ytdIniKwh  Float?
+  ytdIniTot  Float?
+  penerimaanRealKwh Float?
+  penerimaanRealTot Float?
+  saldoDiMukaTot    Float?
+  lpbSkdirTot       Float?
+  tokenPpobTot      Float?
+  baris EisBaris[]
+
+  @@index([laporanId])
+}
+
+model EisBaris {
+  id         String @id @default(cuid())
+  eis        Eis    @relation(fields: [eisId], references: [id], onDelete: Cascade)
+  eisId      String
+  nomor      Int
+  keterangan String
+  seksi      String // PENETAPAN | PENGURANGAN | REKONSILIASI | CATATAN_LPB
+  jmlPlg     Float?
+  jmlDaya    Float?
+  jmlKwh     Float?
+  kelBkvarh  Float?
+  rpBeban    Float?
+  rpKwh      Float?
+  rpKvarh    Float?
+  rpPtl      Float?
+
+  @@index([eisId])
 }
 
 // Target pendapatan per bulan untuk evaluasi target vs realisasi
 model Target {
   id    String @id @default(cuid())
-  bulan Int    // 1-12
+  bulan Int
   tahun Int
-  nilai Float  // target pendapatan dalam Rupiah
+  nilai Float
 
   @@unique([bulan, tahun])
 }

@@ -14,10 +14,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Portal Laporan TUL III-09",
+  title: "Dashboard Evaluasi TUL III-09",
   description:
-    "Portal visualisasi laporan TUL III-09 (laporan hasil pendapatan rekening listrik) secara online - upload Excel, lihat grafik dan rekap.",
-  keywords: ["TUL III-09", "PLN", "laporan pendapatan", "rekening listrik", "dashboard"],
+    "Dashboard evaluasi Laporan Penjualan Tenaga Listrik (TUL III-09) AP2T Versi Pusat — unggah Excel bulanan, analisis LPB vs Pascabayar, validasi TOTAL, dan rekonsiliasi EIS.",
+  keywords: ["TUL III-09", "PLN", "AP2T", "LPB", "pascabayar", "dashboard evaluasi", "penjualan tenaga listrik"],
   icons: {
     icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23FFD400'/><path d='M55 10 L25 55 H45 L42 90 L75 42 H53 Z' fill='%230f172a'/></svg>",
   },

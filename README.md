@@ -1,18 +1,22 @@
-# Portal Laporan TUL III-09
+# Dashboard Evaluasi TUL III-09
 
-Website online untuk **melihat laporan TUL III-09 PLN (Laporan Hasil Pendapatan Rekening Listrik)** secara visual — cukup **upload file Excel**, dashboard grafik langsung terbentuk.
+Website evaluasi **Laporan Penjualan Tenaga Listrik (TUL III-09) AP2T Versi Pusat** — unggah file Excel bulanan, dashboard analisis langsung terbentuk dengan validasi otomatis.
 
 ![Stack](https://img.shields.io/badge/Next.js%2016-App%20Router-black) ![DB](https://img.shields.io/badge/Prisma-SQLite-yellow)
 
 ## Fitur
 
-- **Upload Excel laporan III-09** (.xlsx / .xls / .csv) dengan **deteksi otomatis kolom**: golongan tarif, jumlah pelanggan, lembar rekening, nilai rekening (Rp), dan UTS/P2TL
-- **Pratinjau sebelum simpan** — admin dapat memeriksa hasil pembacaan Excel, mengubah periode (bulan/tahun), dan menimpa data lama bila periode sudah ada
-- **Dashboard grafik**: nilai rekening per bulan (bar chart), pendapatan per golongan tarif (pie chart dengan filter periode)
-- **Kartu ringkasan**: total pendapatan, jumlah laporan, nilai bulan terakhir + persentase naik/turun, jumlah pelanggan
-- **Login admin** (upload/hapus hanya admin; pengunjung lain hanya melihat)
-- **Detail per laporan** dalam tabel lengkap + baris total
-- Responsif untuk HP dan desktop, tema kuning khas PLN
+- **Unggah multi-file sekaligus** — sistem mengenali otomatis jenis tiap file:
+  - **Laporan 1** (mutlak): kolom `1..12` — pelanggan, daya (VA), kWh (LWBP/WBP), kVarh, biaya beban/kWh/kVarh, jumlah Rp
+  - **Laporan 2** (rata-rata & kumulatif): kolom `13..24` — VA/pelanggan, kWh/pelanggan, Rp/kWh, jam nyala, jumlah s/d akhir bulan
+  - Bagian **LPB**, **PASCA-NORMAL**, **TOTAL** (judul "Versi Pusat …")
+  - **EIS TUL III-07** (opsional) untuk rekonsiliasi & catatan LPB
+- **Validasi internal otomatis**: TOTAL = LPB + PASCA di semua golongan & grand total (selisih Rp 0 = LULUS). Bila file TOTAL tidak diunggah, TOTAL dihitung otomatis.
+- **Rekonsiliasi EIS ↔ III-09**: penetapan − pembatalan vs laporan III-09 (baris `TUL III-09 (HAL 1)` & `SELISIH`), kumulatif hal. 2 bulan lalu vs bulan ini, dan catatan LPB (penerimaan real token, saldo penerimaan di muka, penjualan LPB SKDIR 367).
+- **Dashboard analisis**: 6 kartu KPI + delta bulan lalu & capaian target, sorotan evaluasi otomatis, komposisi pendapatan per golongan, 10 golongan teratas, LPB vs pascabayar, rata-rata per golongan, kumulatif tahun berjalan, tren antar bulan.
+- **Tabel detail** 3 tab (Laporan 1 / Laporan 2 / EIS) + **ekspor CSV** dan **cetak PDF** (CSS print khusus).
+- **Target pendapatan bulanan** (opsional) untuk evaluasi target vs realisasi.
+- **Login admin**: unggah/hapus/target hanya admin; pengunjung lain hanya melihat. Password awal `admin123`.
 
 ## Menjalankan Lokal
 
@@ -22,7 +26,7 @@ npm run db:push    # siapkan database SQLite
 npm run dev        # jalankan di http://localhost:3000
 ```
 
-Login admin dengan password awal `admin123`. Ubah lewat environment variable:
+Variabel lingkungan (opsional):
 
 ```bash
 ADMIN_PASSWORD=password-anda
@@ -30,57 +34,32 @@ ADMIN_SECRET=rahasia-acak
 DATABASE_URL=file:./db/custom.db
 ```
 
-## Format Excel yang Didukung
+## Cara Unggah
 
-Parser fleksibel — bekerja pada layout umum TUL III-09:
+1. Login admin → **Unggah Excel**.
+2. Pilih semua file laporan bulan berjalan sekaligus, contoh: `LAPORAN 1 AP2T LPB.xls`, `LAPORAN 1 AP2T PASCA-NORMAL.xls`, `LAPORAN 1 AP2T TOTAL.xls`, `LAPORAN 2 AP2T LPB.xls`, `LAPORAN 2 AP2T PASCA-NORMAL.xls`, `LAPORAN 2 AP2T TOTAL.xls`, plus opsional `EIS <BULAN> <TAHUN>.xls`.
+3. Periksa pratinjau: periode, bagian terdeteksi, ringkasan angka, badge validasi, dan peringatan.
+4. Simpan. Bila periode sudah ada, centang **Timpa data lama**.
+5. Ulangi tiap bulan — kartu tren & delta antar bulan otomatis aktif setelah ≥ 2 periode.
 
-1. Baris kop laporan bebas (judul, unit, periode)
-2. Baris **header** berisi kata kunci: `GOLONGAN`, `TARIF`, `PELANGGAN`, `LEMBAR`, `NILAI REKENING`, `UTS/SUSULAN`
-3. Baris data per golongan tarif; baris `TOTAL` otomatis dilewati
-4. Periode (bulan + tahun) dideteksi otomatis dari teks seperti `PERIODE BULAN: NOVEMBER 2026`
+## Cara Kerja Parser
 
-Contoh struktur:
+- Titik acuan = **baris penomoran kolom** (`4=5+6` untuk Laporan 1, `13 = 3 : 2` untuk Laporan 2) sehingga posisi kolom tidak kaku.
+- Baris dibaca: golongan detail (`S.1 / 450 VA`, `R.1M / 900 VA`, `L / TR …`), subtotal `JUMLAH S/R/B/I/P`, grand `JUMLAH`. Sub-baris `II/III` dilewati (nilainya sudah termasuk baris utama).
+- Angka diterima dalam format Excel asli (teks berformat `1,234.5` maupun angka murni).
+- Periode, unit (UP3), UID, pembukuan, dan status dibaca dari kop laporan.
 
-| NO | GOLONGAN TARIF | JUMLAH PELANGGAN | LEMBAR REKENING | NILAI REKENING (RP) | UTS (RP) |
-|----|----------------|------------------|-----------------|---------------------|----------|
-| 1  | R1/TR 450 VA   | 12450            | 12450           | 846600000           | 0        |
-| 2  | R1M 1300 VA    | 5410             | 5410            | 1433650000          | 12500000 |
-
-## Push ke GitHub
+## Deploy ke GitHub + Vercel
 
 ```bash
-git add .
-git commit -m "Portal Laporan TUL III-09"
-git remote add origin https://github.com/<username>/<repo>.git
+git init && git add . && git commit -m "Dashboard evaluasi TUL III-09"
+git branch -M main
+git remote add origin https://github.com/<user>/<repo>.git
 git push -u origin main
 ```
 
-## Deploy ke Vercel
+Lalu di [vercel.com](https://vercel.com): **Import Project** → pilih repo → set environment variable `ADMIN_PASSWORD`, `ADMIN_SECRET`, `DATABASE_URL`.
 
-1. Push repo ke GitHub (langkah di atas).
-2. Buka [vercel.com/new](https://vercel.com/new), pilih repo ini.
-3. Tambahkan Environment Variables:
-   - `DATABASE_URL` = `file:/tmp/custom.db` (atau `file:./db/custom.db`)
-   - `ADMIN_PASSWORD` = password admin Anda
-   - `ADMIN_SECRET` = string acak panjang
-4. Deploy.
-
-> **Catatan penting**: aplikasi memakai SQLite (file). Di Vercel, file sistem bersifat sementara sehingga **data laporan bisa hilang saat redeploy**. Untuk pemakaian nyata jangka panjang, dua pilihan mudah:
-> - Ganti `datasource db` di `prisma/schema.prisma` ke `provider = "postgresql"` dengan database gratis [Neon](https://neon.tech) atau [Supabase](https://supabase.com), lalu `npm run db:push` ulang — kode lain tidak perlu diubah; **atau**
-> - Jalankan aplikasi sendiri di VPS/spek lokal dengan SQLite (tanpa perubahan apa pun).
-
-## Struktur Kode
-
-```
-src/
-  app/
-    page.tsx                  # halaman utama (dashboard, login, upload)
-    api/auth/                 # login, logout, cek sesi admin
-    api/laporan/              # list, simpan, preview-parse, hapus, demo
-  components/portal/          # header, dialog login/upload/detail, dashboard
-  lib/
-    parse-iii09.ts            # parser Excel TUL III-09 (deteksi kolom otomatis)
-    auth.ts                   # token HMAC admin via cookie httpOnly
-    format.ts                 # format Rupiah & tanggal Indonesia
-prisma/schema.prisma          # model Laporan & LaporanBaris
-```
+> **Catatan SQLite di Vercel**: file SQLite pada serverless bisa ter-reset saat redeploy. Untuk pemakaian serius gunakan PostgreSQL (mis. Neon/Supabase) — cukup ganti `provider` di `prisma/schema.prisma` menjadi `"postgresql"` dan sesuaikan `DATABASE_URL`, lalu jalankan `prisma db push`.
+>
+> **Database di komputer sendiri**: jalankan `npm run build && npm start` (port 3000) di komputer/VPS yang online, lalu ekspos via reverse proxy (Caddy/nginx) atau Cloudflare Tunnel. Data tersimpan di satu file `db/*.db` — cukup backup file itu.

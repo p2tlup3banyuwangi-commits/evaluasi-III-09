@@ -9,36 +9,22 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { toast } from "sonner";
-import {
-  FileSpreadsheet,
-  Upload,
-  Loader2,
-  TriangleAlert,
-  Info,
+  AlertTriangle,
   CheckCircle2,
+  FileSpreadsheet,
+  Loader2,
+  Upload,
+  UploadCloud,
 } from "lucide-react";
-import { NAMA_BULAN, formatRupiah, formatAngka } from "@/lib/format";
-import type { ParseResult } from "@/lib/types";
+import { toast } from "sonner";
+import { ParsedGroup } from "@/lib/types";
+import { hitungValidasi } from "@/lib/evaluasi";
+import { NAMA_BULAN, formatRupiahRingkas, formatAngka } from "@/lib/format";
 
 interface UploadDialogProps {
   open: boolean;
@@ -46,301 +32,244 @@ interface UploadDialogProps {
   onSaved: () => void;
 }
 
-type Step = "pilih" | "review" | "menyimpan";
+const LABEL_BAGIAN: Record<string, string> = {
+  "LAP1-LPB": "Lap.1 LPB",
+  "LAP1-PASCA": "Lap.1 Pasca",
+  "LAP1-TOTAL": "Lap.1 Total",
+  "LAP2-LPB": "Lap.2 LPB",
+  "LAP2-PASCA": "Lap.2 Pasca",
+  "LAP2-TOTAL": "Lap.2 Total",
+};
 
 export function UploadDialog({ open, onOpenChange, onSaved }: UploadDialogProps) {
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [step, setStep] = useState<Step>("pilih");
-  const [parsing, setParsing] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
-  const [parsed, setParsed] = useState<(ParseResult & { namaFile: string }) | null>(null);
-  const [judul, setJudul] = useState("");
-  const [bulan, setBulan] = useState("1");
-  const [tahun, setTahun] = useState(String(new Date().getFullYear()));
-  const [ganti, setGanti] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [memilih, setMemilih] = useState(false);
+  const [menyimpan, setMenyimpan] = useState(false);
+  const [groups, setGroups] = useState<ParsedGroup[] | null>(null);
+  const [jumlahFile, setJumlahFile] = useState(0);
+  const [replace, setReplace] = useState(false);
+  const [adaKonflik, setAdaKonflik] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
 
   function reset() {
-    setStep("pilih");
-    setFile(null);
-    setParsed(null);
-    setJudul("");
-    setBulan("1");
-    setTahun(String(new Date().getFullYear()));
-    setGanti(false);
-    setError(null);
-    if (fileRef.current) fileRef.current.value = "";
+    setGroups(null);
+    setJumlahFile(0);
+    setReplace(false);
+    setAdaKonflik(false);
+    setMemilih(false);
   }
 
-  async function handleFileChosen(f: File) {
-    setFile(f);
-    setParsing(true);
-    setError(null);
+  async function prosesFiles(files: FileList | File[]) {
+    const arr = Array.from(files);
+    if (arr.length === 0) return;
+    setMemilih(true);
     try {
       const fd = new FormData();
-      fd.append("file", f);
+      for (const f of arr) fd.append("files", f);
       const res = await fetch("/api/laporan/preview", { method: "POST", body: fd });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Gagal membaca file.");
-        setFile(null);
+        toast.error(data.error || "Gagal membaca file.");
+        setMemilih(false);
         return;
       }
-      setParsed(data);
-      setBulan(String(data.suggestedMonth));
-      setTahun(String(data.suggestedYear));
-      setJudul(
-        `Laporan TUL III-09 - ${NAMA_BULAN[data.suggestedMonth - 1]} ${data.suggestedYear}`
-      );
-      setStep("review");
+      const gs: ParsedGroup[] = data.groups;
+      if (gs.length === 0) {
+        toast.error("Tidak ada laporan AP2T yang terbaca dari file yang dipilih.");
+        setMemilih(false);
+        return;
+      }
+      setGroups(gs);
+      setJumlahFile(data.jumlahFile ?? arr.length);
+      setReplace(false);
+      setAdaKonflik(false);
     } catch {
-      setError("Terjadi kesalahan jaringan saat mengupload file.");
-      setFile(null);
-    } finally {
-      setParsing(false);
+      toast.error("Terjadi kesalahan jaringan saat mengunggah.");
+      setMemilih(false);
     }
   }
 
-  async function handleSave() {
-    if (!parsed) return;
-    setStep("menyimpan");
-    setError(null);
+  async function simpan() {
+    if (!groups) return;
+    setMenyimpan(true);
     try {
       const res = await fetch("/api/laporan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          judul,
-          bulan: Number(bulan),
-          tahun: Number(tahun),
-          namaFile: parsed.namaFile,
-          rows: parsed.rows,
-          replace: ganti,
-        }),
+        body: JSON.stringify({ groups, replace }),
       });
       const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Gagal menyimpan laporan.");
-        if (data.code === "EXISTS") setGanti(true);
-        setStep("review");
+      if (res.status === 409) {
+        setAdaKonflik(true);
+        toast.info("Periode sudah ada di database. Centang \"Timpa data lama\" untuk mengganti.");
         return;
       }
-      toast.success("Laporan berhasil disimpan", {
-        description: `${judul} - ${parsed.rows.length} baris data tersimpan.`,
+      if (!res.ok) {
+        toast.error(data.error || "Gagal menyimpan laporan.");
+        return;
+      }
+      toast.success("Laporan tersimpan", {
+        description: `${tersimpanText(data.tersimpan)}`,
       });
-      onSaved();
-      onOpenChange(false);
       reset();
+      onOpenChange(false);
+      onSaved();
     } catch {
-      setError("Terjadi kesalahan jaringan saat menyimpan.");
-      setStep("review");
+      toast.error("Terjadi kesalahan jaringan saat menyimpan.");
+    } finally {
+      setMenyimpan(false);
     }
   }
 
+  function tersimpanText(rows: { bulan: number; tahun: number }[] | undefined): string {
+    if (!rows || rows.length === 0) return "";
+    return rows
+      .map((r) => `${NAMA_BULAN[r.bulan - 1]} ${r.tahun}`)
+      .join(", ") + " berhasil disimpan.";
+  }
+
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(o) => {
-        if (!o) reset();
-        onOpenChange(o);
-      }}
-    >
-      <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
+    <Dialog open={open} onOpenChange={(o) => { if (!o) reset(); onOpenChange(o); }}>
+      <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Upload className="h-5 w-5 text-amber-500" />
-            Upload Laporan Excel III-09
+            <FileSpreadsheet className="h-5 w-5 text-amber-500" /> Unggah Laporan Excel TUL III-09
           </DialogTitle>
           <DialogDescription>
-            Pilih file Excel laporan TUL III-09 (.xlsx, .xls, atau .csv). Sistem akan
-            mendeteksi kolom golongan, pelanggan, lembar rekening, dan nilai rekening
-            secara otomatis.
+            Pilih sekali gus file laporan bulan berjalan: Laporan 1 &amp; 2 (LPB, PASCA-NORMAL,
+            TOTAL) dan opsional file EIS TUL III-07 untuk rekonsiliasi. Sistem mengenali jenis
+            setiap file otomatis.
           </DialogDescription>
         </DialogHeader>
 
-        {step === "pilih" && (
+        {!groups ? (
           <div
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              const f = e.dataTransfer.files?.[0];
-              if (f) handleFileChosen(f);
-            }}
-            className="rounded-xl border-2 border-dashed border-amber-400/60 bg-amber-50/40 p-8 text-center"
+            role="button"
+            tabIndex={0}
+            onClick={() => inputRef.current?.click()}
+            onKeyDown={(e) => e.key === "Enter" && inputRef.current?.click()}
+            onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={(e) => { e.preventDefault(); setDragOver(false); prosesFiles(e.dataTransfer.files); }}
+            className={`flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-10 text-center transition-colors ${
+              dragOver ? "border-amber-400 bg-amber-50" : "border-slate-300 bg-slate-50 hover:bg-slate-100"
+            }`}
           >
-            <input
-              ref={fileRef}
-              type="file"
-              accept=".xlsx,.xls,.xlsm,.csv"
-              className="sr-only"
-              id="file-excel"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) handleFileChosen(f);
-              }}
-            />
-            <FileSpreadsheet className="mx-auto h-12 w-12 text-amber-500" />
-            <p className="mt-3 text-sm text-muted-foreground">
-              Tarik file Excel ke sini, atau
+            {memilih ? (
+              <Loader2 className="h-10 w-10 animate-spin text-amber-500" />
+            ) : (
+              <UploadCloud className="h-10 w-10 text-slate-400" />
+            )}
+            <p className="text-sm font-medium">
+              {memilih ? "Membaca file..." : "Klik atau seret file Excel ke sini"}
             </p>
-            <Button
-              type="button"
-              disabled={parsing}
-              className="mt-2 bg-[#0f172a] text-[#FFD400] hover:bg-[#1e293b]"
-              onClick={() => fileRef.current?.click()}
-            >
-              {parsing ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Membaca file...
-                </>
-              ) : (
-                <>
-                  <Upload className="mr-2 h-4 w-4" /> Pilih File Excel
-                </>
+            <p className="text-xs text-muted-foreground">
+              .xls / .xlsx — maksimal 10 MB per file, bisa lebih dari satu file
+            </p>
+            <input
+              ref={inputRef}
+              type="file"
+              multiple
+              accept=".xls,.xlsx"
+              className="hidden"
+              onChange={(e) => e.target.files && prosesFiles(e.target.files)}
+            />
+          </div>
+        ) : (
+          <ScrollArea className="max-h-[55vh] pr-3">
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                {jumlahFile} file terbaca, dikelompokkan menjadi {groups.length} periode.
+              </p>
+              {groups.map((g, gi) => {
+                const v = hitungValidasi(g.bagian);
+                const grand = g.bagian.find((b) => b.tipe === "LAP1" && b.jenis === "TOTAL")
+                  ?.baris.find((b) => b.jenisBaris === "total");
+                return (
+                  <div key={gi} className="rounded-xl border bg-white p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-semibold">
+                        {NAMA_BULAN[g.bulan - 1]} {g.tahun} — {g.unit}
+                      </p>
+                      {v.adaTotalUpload && v.ok && (
+                        <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100">
+                          <CheckCircle2 className="mr-1 h-3 w-3" /> TOTAL = LPB+Pasca
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {g.bagian.map((b) => (
+                        <Badge key={`${b.tipe}-${b.jenis}`} variant="outline" className="text-xs">
+                          {LABEL_BAGIAN[`${b.tipe}-${b.jenis}`] ?? `${b.tipe}-${b.jenis}`}
+                          {b.sumber === "hitung" ? " (otomatis)" : ""}
+                        </Badge>
+                      ))}
+                      {g.eis && <Badge variant="outline" className="text-xs">EIS III-07</Badge>}
+                    </div>
+                    {grand && (
+                      <div className="mt-3 grid grid-cols-3 gap-2 rounded-lg bg-slate-50 p-3 text-center text-xs">
+                        <div>
+                          <p className="text-muted-foreground">Pelanggan</p>
+                          <p className="font-semibold">{formatAngka(grand.pelanggan ?? 0)}</p>
+                        </div>
+                        <div>
+                          <p className="text-muted-foreground">Pemakaian</p>
+                          <p className="font-semibold">
+                            {((grand.kwh ?? 0) / 1e6).toLocaleString("id-ID", { maximumFractionDigits: 1 })} GWh
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-muted-foreground">Pendapatan</p>
+                          <p className="font-semibold">{formatRupiahRingkas(grand.jumlah ?? 0)}</p>
+                        </div>
+                      </div>
+                    )}
+                    {g.warnings.length > 0 && (
+                      <div className="mt-3 space-y-1">
+                        {g.warnings.map((w, wi) => (
+                          <p key={wi} className="flex items-start gap-1.5 text-xs text-amber-700">
+                            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {w}
+                          </p>
+                        ))}
+                      </div>
+                    )}
+                    {g.eis && g.eis.selisihTot !== undefined && (
+                      <p className="mt-2 text-xs text-slate-500">
+                        Rekonsiliasi EIS ↔ III-09: selisih{" "}
+                        <span className={Math.abs(g.eis.selisihTot) <= 2 ? "font-semibold text-emerald-600" : "font-semibold text-red-600"}>
+                          {formatAngka(g.eis.selisihTot)} Rp
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+              {adaKonflik && (
+                <label className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">
+                  <Checkbox checked={replace} onCheckedChange={(v) => setReplace(v === true)} />
+                  Timpa laporan periode yang sudah ada di database
+                </label>
               )}
+            </div>
+          </ScrollArea>
+        )}
+
+        <Separator />
+        <div className="flex items-center justify-between gap-2">
+          <Button variant="ghost" onClick={() => (groups ? reset() : onOpenChange(false))}>
+            {groups ? "Pilih file lain" : "Batal"}
+          </Button>
+          {groups && (
+            <Button
+              onClick={simpan}
+              disabled={menyimpan}
+              className="bg-[#FFD400] font-semibold text-[#0f172a] hover:bg-[#f1c800]"
+            >
+              {menyimpan ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
+              Simpan {groups.length > 1 ? `${groups.length} periode` : "Laporan"}
             </Button>
-            {file && !parsing && (
-              <p className="mt-3 text-xs text-muted-foreground">{file.name}</p>
-            )}
-          </div>
-        )}
-
-        {error && (
-          <Alert variant="destructive">
-            <TriangleAlert className="h-4 w-4" />
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
-
-        {step === "review" && parsed && (
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
-              <CheckCircle2 className="h-4 w-4" />
-              File <span className="font-semibold">{parsed.namaFile}</span> terbaca:{" "}
-              <span className="font-semibold">{parsed.rows.length} baris</span> pada sheet
-              &quot;{parsed.sheetName}&quot;, total{" "}
-              <span className="font-semibold">{formatRupiah(parsed.totalNilai)}</span>
-            </div>
-
-            {parsed.warnings.length > 0 && (
-              <Alert>
-                <Info className="h-4 w-4" />
-                <AlertDescription>
-                  <ul className="list-disc pl-4">
-                    {parsed.warnings.map((w, i) => (
-                      <li key={i}>{w}</li>
-                    ))}
-                  </ul>
-                </AlertDescription>
-              </Alert>
-            )}
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="judul">Judul Laporan</Label>
-                <Input
-                  id="judul"
-                  value={judul}
-                  onChange={(e) => setJudul(e.target.value)}
-                  placeholder="Laporan TUL III-09 - November 2026"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Periode Bulan</Label>
-                <Select value={bulan} onValueChange={setBulan}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Pilih bulan" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {NAMA_BULAN.map((m, i) => (
-                      <SelectItem key={i + 1} value={String(i + 1)}>
-                        {m}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="tahun">Tahun</Label>
-                <Input
-                  id="tahun"
-                  type="number"
-                  value={tahun}
-                  onChange={(e) => setTahun(e.target.value)}
-                  min={2000}
-                  max={2100}
-                />
-              </div>
-            </div>
-
-            <div className="rounded-lg border max-h-96 overflow-y-auto">
-              <Table>
-                <TableHeader className="sticky top-0 bg-muted">
-                  <TableRow>
-                    <TableHead className="w-10">No</TableHead>
-                    <TableHead>Golongan Tarif</TableHead>
-                    <TableHead className="text-right">Pelanggan</TableHead>
-                    <TableHead className="text-right">Lembar Rek.</TableHead>
-                    <TableHead className="text-right">Nilai Rekening</TableHead>
-                    <TableHead className="text-right">UTS</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {parsed.rows.map((r, i) => (
-                    <TableRow key={i}>
-                      <TableCell className="text-muted-foreground">{i + 1}</TableCell>
-                      <TableCell className="font-medium">{r.golongan}</TableCell>
-                      <TableCell className="text-right">
-                        {r.jumlahPelanggan !== null ? formatAngka(r.jumlahPelanggan) : "-"}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {r.lembarRekening !== null ? formatAngka(r.lembarRekening) : "-"}
-                      </TableCell>
-                      <TableCell className="text-right font-semibold">
-                        {formatRupiah(r.nilaiRekening)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {r.uangSusulan ? formatRupiah(r.uangSusulan) : "-"}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="ganti"
-                checked={ganti}
-                onCheckedChange={(v) => setGanti(v === true)}
-              />
-              <label htmlFor="ganti" className="text-sm text-muted-foreground">
-                Ganti data lama jika laporan periode ini sudah ada
-              </label>
-            </div>
-
-            <div className="flex justify-between gap-2">
-              <Button variant="outline" onClick={reset} disabled={step === "menyimpan"}>
-                Pilih File Lain
-              </Button>
-              <Button
-                onClick={handleSave}
-                disabled={step === "menyimpan" || parsed.rows.length === 0}
-                className="bg-[#0f172a] text-[#FFD400] hover:bg-[#1e293b]"
-              >
-                {step === "menyimpan" ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Menyimpan...
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 className="mr-2 h-4 w-4" /> Simpan Laporan
-                  </>
-                )}
-              </Button>
-            </div>
-          </div>
-        )}
+          )}
+        </div>
       </DialogContent>
     </Dialog>
   );
