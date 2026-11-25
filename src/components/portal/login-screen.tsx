@@ -246,9 +246,15 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
 
             <div className="rounded-lg bg-slate-50 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
               <p>
+                <span className="font-medium text-slate-700">Tiga peran:</span>{" "}
+                <span className="font-mono">ADMIN</span> (penuh),{" "}
+                <span className="font-mono">UP3</span> (pengelola unit),{" "}
+                <span className="font-mono">ULP</span> (petugas) — semua masuk lewat satu pintu ini.
+              </p>
+              <p className="mt-1">
                 <span className="font-medium text-slate-700">Akses awal:</span>{" "}
-                <span className="font-mono">admin / admin123</span> (administrator) — akun ULP dibuat
-                oleh admin melalui menu <span className="font-medium">Pengguna</span>.
+                <span className="font-mono">admin / admin123</span> — akun UP3 &amp; ULP dibuat{" "}
+                <b>hanya oleh admin</b> melalui menu <span className="font-medium">Pengguna</span>.
               </p>
             </div>
           </form>

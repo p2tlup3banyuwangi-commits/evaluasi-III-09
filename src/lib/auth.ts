@@ -4,7 +4,7 @@ const SECRET = process.env.ADMIN_SECRET || "tul-iii09-portal-secret-key";
 export const DEFAULT_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin123";
 export const COOKIE_NAME = "tul_admin";
 
-export type RolePengguna = "ADMIN" | "ULP";
+export type RolePengguna = "ADMIN" | "UP3" | "ULP";
 
 export interface SesiInfo {
   userId: string;
@@ -46,7 +46,7 @@ export function verifyToken(token?: string | null): SesiInfo | null {
   const parts = token.split(".");
   if (parts.length !== 4) return null;
   const [userId, role, ts, sig] = parts;
-  if (!userId || (role !== "ADMIN" && role !== "ULP") || !ts || !sig) return null;
+  if (!userId || (role !== "ADMIN" && role !== "UP3" && role !== "ULP") || !ts || !sig) return null;
   // sesi maksimal 7 hari
   const umur = Date.now() - Number(ts);
   if (!isFinite(umur) || umur < 0 || umur > 7 * 24 * 60 * 60 * 1000) return null;

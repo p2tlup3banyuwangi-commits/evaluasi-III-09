@@ -9,10 +9,12 @@ datasource db {
 
 enum Role {
   ADMIN
+  UP3
   ULP
 }
 
-// Pengguna portal: admin mengelola, ULP mengunggah & melihat
+// Pengguna portal: admin mengelola pengguna, UP3 mengelola laporan unit,
+// ULP mengunggah & melihat. Hanya ADMIN yang dapat membuat pengguna.
 model User {
   id           String   @id @default(cuid())
   username     String   @unique

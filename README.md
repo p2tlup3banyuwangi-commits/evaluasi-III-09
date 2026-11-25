@@ -25,9 +25,26 @@ Website evaluasi **Laporan Penjualan Tenaga Listrik (TUL III-09) AP2T Versi Pusa
 | Username | Password  | Role  | Keterangan                                  |
 | -------- | --------- | ----- | ------------------------------------------- |
 | `admin`  | `admin123`| ADMIN | Dibuat otomatis saat login pertama          |
+| `up3`    | `up3123`  | UP3   | Contoh akun pengelola UP3 (bisa dihapus)    |
 | `ulp`    | `ulp123`  | ULP   | Contoh akun ULP (dapat dihapus admin)       |
 
 Ganti password `admin` segera lewat menu **Pengguna → Reset password**. Password admin juga bisa diset lewat variabel `ADMIN_PASSWORD` sebelum login pertama.
+
+## Peran & Matriks Hak Akses
+
+Tiga peran tersedia — **hanya ADMIN yang dapat membuat & mengelola pengguna** (ditegakkan di server, bukan hanya di tampilan):
+
+| Hak Akses                                    | ADMIN | UP3 | ULP |
+| -------------------------------------------- | :---: | :-: | :-: |
+| Lihat dashboard & grafik evaluasi             |  ✓   |  ✓  |  ✓  |
+| Unggah Excel laporan bulanan                  |  ✓   |  ✓  |  ✓  |
+| Ekspor CSV & cetak PDF                        |  ✓   |  ✓  |  ✓  |
+| Hapus laporan                                 |  ✓   |  —  |  —  |
+| Atur target pendapatan                        |  ✓   |  —  |  —  |
+| **Buat pengguna (UP3 / ULP / Admin)**         |  ✓   |  —  |  —  |
+| Nonaktifkan & reset password pengguna         |  ✓   |  —  |  —  |
+
+Matriks yang sama juga tampil di aplikasi: menu akun (kanan atas) → **Hak Akses Saya**, dan di dialog **Pengguna** (khusus admin).
 
 ## Database: Supabase (PostgreSQL)
 

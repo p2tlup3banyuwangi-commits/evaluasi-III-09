@@ -2,7 +2,7 @@
 CREATE SCHEMA IF NOT EXISTS "public";
 
 -- CreateEnum
-CREATE TYPE "Role" AS ENUM ('ADMIN', 'ULP');
+CREATE TYPE "Role" AS ENUM ('ADMIN', 'UP3', 'ULP');
 
 -- CreateTable
 CREATE TABLE "User" (

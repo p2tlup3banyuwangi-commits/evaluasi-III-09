@@ -16,7 +16,7 @@ DROP TYPE IF EXISTS "Role";
 CREATE SCHEMA IF NOT EXISTS "public";
 
 -- CreateEnum
-CREATE TYPE "Role" AS ENUM ('ADMIN', 'ULP');
+CREATE TYPE "Role" AS ENUM ('ADMIN', 'UP3', 'ULP');
 
 -- CreateTable
 CREATE TABLE "User" (
@@ -210,14 +210,15 @@ ALTER TABLE "EisBaris" ADD CONSTRAINT "EisBaris_eisId_fkey" FOREIGN KEY ("eisId"
 
 -- ============================================================
 -- DATA PORTAL TUL III-09 (hasil dump database lokal)
--- Dibuat otomatis: 2026-11-25T12:38:59.225Z
+-- Dibuat otomatis: 2026-11-25T13:28:00.610Z
 -- ============================================================
 
 -- ---------- PENGGUNA (password hash scrypt tetap valid) ----------
 INSERT INTO "User" (id, username, "passwordHash", nama, role, ulp, aktif, "createdAt") VALUES
   ('cmww2tc7a0000rdjtlx0i801n', 'admin', '8fcf1e62ea62e5cbafe7b131168c2344:28fd0d9fde392c855bcc510ea48e86dd65fccf8290421d21eb38c620c4acd56e1711a8af96417941b9fbe800c8d29a7cee76bd2461a1ecbd56a74be5447c1171', 'Administrator', 'ADMIN', NULL, true, '2026-11-25T12:04:50.566Z'),
   ('cmww2tc850001rdjtxqgwoty6', 'ulp', 'e1592e2cf371155ef266828d88f67082:26de5e69ddc6add6472ba0f0cb43fe98f8efe397f0f35e0c02dc8f432932735ac94535647c985e999031dd7aabbf641c39244c98524a5c539adb547d25bfb323', 'Petugas ULP', 'ULP', 'ULP BANYUWANGI KOTA', true, '2026-11-25T12:04:50.597Z'),
-  ('cmww33gn30000rdv7c43t7gcj', 'ulp2', '449b58ab2a059a29ffa3813dc4dab803:17f0f90991702850f52cf448d66cef01c7defd26fa41d25f4ef491055651f40ee40051bacd7bd2785554d40338db1ac4317ee5c373d4285841164345347f9b1d', 'Rina Wulandari', 'ULP', 'ULP GENTENG', true, '2026-11-25T12:12:42.879Z')
+  ('cmww33gn30000rdv7c43t7gcj', 'ulp2', '449b58ab2a059a29ffa3813dc4dab803:17f0f90991702850f52cf448d66cef01c7defd26fa41d25f4ef491055651f40ee40051bacd7bd2785554d40338db1ac4317ee5c373d4285841164345347f9b1d', 'Rina Wulandari', 'ULP', 'ULP GENTENG', true, '2026-11-25T12:12:42.879Z'),
+  ('cmww5sag50000rdnuj4pt01pa', 'up3', '3d917d4c522ddcf3342b65eda8ca4568:53ceae30f68bc23b256a3d5f03cf1c00577465f9b04993f11eb7ca96f732434143d7f0dc470eba999f11d000e7052e63db6bc40ef3ba598501bb460f6f6b004d', 'Pengelola UP3', 'UP3', 'UP3 BANYUWANGI', true, '2026-11-25T13:28:00.485Z')
 ;
 
 -- ---------- LAPORAN 10/2026 (UP3 BANYUWANGI) ----------

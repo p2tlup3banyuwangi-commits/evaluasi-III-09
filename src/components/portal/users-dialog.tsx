@@ -30,14 +30,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Loader2, KeyRound, Trash2, UserPlus, Users } from "lucide-react";
+import { Loader2, KeyRound, Trash2, UserPlus, Users, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
+import { TabelMatriks, KelasBadgeRole } from "@/components/portal/user-menu";
 
 interface Pengguna {
   id: string;
   username: string;
   nama: string;
-  role: "ADMIN" | "ULP";
+  role: "ADMIN" | "UP3" | "ULP";
   ulp: string | null;
   aktif: boolean;
   createdAt: string;
@@ -60,7 +61,7 @@ export function UsersDialog({ open, onOpenChange, selfUsername }: UsersDialogPro
     username: "",
     password: "",
     nama: "",
-    role: "ULP" as "ULP" | "ADMIN",
+    role: "ULP" as "ULP" | "UP3" | "ADMIN",
     ulp: "",
   });
 
@@ -154,8 +155,8 @@ export function UsersDialog({ open, onOpenChange, selfUsername }: UsersDialogPro
               <Users className="h-5 w-5 text-amber-500" /> Manajemen Pengguna
             </DialogTitle>
             <DialogDescription>
-              Buat akun untuk petugas ULP. Akun ULP dapat mengunggah laporan bulanan dan melihat
-              dashboard; akun ADMIN dapat mengelola pengguna, target, dan menghapus laporan.
+              <b>Hanya ADMIN yang dapat membuat pengguna.</b> Peran yang tersedia: ULP (unggah &amp;
+              lihat), UP3 (pengelola unit), dan ADMIN (penuh — termasuk membuat pengguna).
             </DialogDescription>
           </DialogHeader>
 
@@ -200,25 +201,26 @@ export function UsersDialog({ open, onOpenChange, selfUsername }: UsersDialogPro
                 <Label htmlFor="u-role">Role</Label>
                 <Select
                   value={form.role}
-                  onValueChange={(v) => setForm({ ...form, role: v as "ULP" | "ADMIN" })}
+                  onValueChange={(v) => setForm({ ...form, role: v as "ULP" | "UP3" | "ADMIN" })}
                 >
                   <SelectTrigger id="u-role" className="h-9">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="ULP">ULP — unggah &amp; lihat</SelectItem>
+                    <SelectItem value="UP3">UP3 — pengelola unit</SelectItem>
                     <SelectItem value="ADMIN">ADMIN — penuh</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
-              {form.role === "ULP" && (
+              {form.role !== "ADMIN" && (
                 <div className="space-y-1.5 sm:col-span-2">
-                  <Label htmlFor="u-ulp">Nama ULP / Unit</Label>
+                  <Label htmlFor="u-ulp">Nama Unit {form.role === "UP3" ? "(UP3)" : "(ULP)"}</Label>
                   <Input
                     id="u-ulp"
                     value={form.ulp}
                     onChange={(e) => setForm({ ...form, ulp: e.target.value })}
-                    placeholder="mis. ULP BANYUWANGI KOTA"
+                    placeholder={form.role === "UP3" ? "mis. UP3 BANYUWANGI" : "mis. ULP BANYUWANGI KOTA"}
                     className="h-9"
                   />
                 </div>
@@ -233,7 +235,7 @@ export function UsersDialog({ open, onOpenChange, selfUsername }: UsersDialogPro
                   !form.username ||
                   !form.password ||
                   !form.nama ||
-                  (form.role === "ULP" && !form.ulp)
+                  (form.role !== "ADMIN" && !form.ulp)
                 }
                 className="bg-[#0f172a] text-[#FFD400] hover:bg-[#1e293b]"
               >
@@ -268,14 +270,7 @@ export function UsersDialog({ open, onOpenChange, selfUsername }: UsersDialogPro
                         <p className="text-xs text-muted-foreground">{u.nama}</p>
                       </td>
                       <td className="px-3 py-2.5">
-                        <Badge
-                          variant="outline"
-                          className={
-                            u.role === "ADMIN"
-                              ? "border-amber-300 bg-amber-50 text-amber-700"
-                              : "border-slate-300 bg-slate-50 text-slate-600"
-                          }
-                        >
+                        <Badge variant="outline" className={KelasBadgeRole(u.role)}>
                           {u.role}
                         </Badge>
                       </td>
@@ -333,10 +328,15 @@ export function UsersDialog({ open, onOpenChange, selfUsername }: UsersDialogPro
               </table>
             )}
           </div>
+          {/* Matriks hak akses */}
+          <div className="space-y-2">
+            <p className="flex items-center gap-1.5 text-sm font-semibold">
+              <ShieldCheck className="h-4 w-4 text-amber-500" /> Matriks Hak Akses
+            </p>
+            <TabelMatriks />
+          </div>
         </DialogContent>
       </Dialog>
-
-      {/* Konfirmasi hapus */}
       <AlertDialog open={!!hapusTarget} onOpenChange={(v) => !v && setHapusTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>

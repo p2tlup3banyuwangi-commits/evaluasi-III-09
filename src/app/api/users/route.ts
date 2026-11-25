@@ -9,7 +9,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Hanya admin yang dapat melihat pengguna." }, { status: 401 });
   }
   const users = await db.user.findMany({
-    orderBy: [{ role: "desc" }, { createdAt: "asc" }],
+    orderBy: [{ role: "asc" }, { createdAt: "asc" }],
     select: {
       id: true,
       username: true,
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
   const username = String(body.username ?? "").trim().toLowerCase();
   const password = String(body.password ?? "");
   const nama = String(body.nama ?? "").trim();
-  const role = body.role === "ADMIN" ? "ADMIN" : "ULP";
+  const role = body.role === "ADMIN" || body.role === "UP3" ? body.role : "ULP";
   const ulp = String(body.ulp ?? "").trim() || null;
 
   if (!/^[a-z0-9._-]{3,24}$/.test(username)) {
@@ -62,8 +62,11 @@ export async function POST(request: NextRequest) {
   if (!nama) {
     return NextResponse.json({ error: "Nama lengkap wajib diisi." }, { status: 400 });
   }
-  if (role === "ULP" && !ulp) {
-    return NextResponse.json({ error: "Nama ULP wajib diisi untuk pengguna ULP." }, { status: 400 });
+  if (role !== "ADMIN" && !ulp) {
+    return NextResponse.json(
+      { error: `Nama unit wajib diisi untuk pengguna ${role}.` },
+      { status: 400 }
+    );
   }
 
   const sudahAda = await db.user.findUnique({ where: { username } });

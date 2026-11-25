@@ -3,13 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Toaster, toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
-  LogOut,
-  Upload,
-  Loader2,
-  FileSpreadsheet,
   ShieldCheck,
+  Upload,
+  FileSpreadsheet,
   Target as TargetIcon,
   Users,
   Zap,
@@ -19,11 +16,12 @@ import { UploadDialog } from "@/components/portal/upload-dialog";
 import { Dashboard } from "@/components/portal/dashboard";
 import { TargetDialog } from "@/components/portal/target-dialog";
 import { UsersDialog } from "@/components/portal/users-dialog";
+import { UserMenu, LABEL_ROLE } from "@/components/portal/user-menu";
 import { LaporanRingkas } from "@/lib/types";
 
 interface InfoUser {
   nama: string;
-  role: "ADMIN" | "ULP";
+  role: "ADMIN" | "UP3" | "ULP";
   ulp: string | null;
   username: string;
 }
@@ -161,55 +159,50 @@ export default function Home() {
                   : "DB Terputus"}
               </span>
             </span>
-            {isAdmin ? (
-              <>
-                <span className="hidden items-center gap-1 rounded-full bg-[#FFD400]/15 px-3 py-1 text-xs font-medium text-[#FFD400] sm:inline-flex">
-                  <ShieldCheck className="h-3.5 w-3.5" /> Admin
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setUsersOpen(true)}
-                  className="border-slate-600 bg-transparent text-slate-200 hover:bg-slate-800 hover:text-white"
-                >
-                  <Users className="mr-1.5 h-4 w-4" /> Pengguna
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setTargetOpen(true)}
-                  className="border-slate-600 bg-transparent text-slate-200 hover:bg-slate-800 hover:text-white"
-                >
-                  <TargetIcon className="mr-1.5 h-4 w-4" /> Target
-                </Button>
-              </>
-            ) : (
-              user.ulp && (
-                <span className="hidden items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-xs text-slate-200 sm:inline-flex">
-                  {user.ulp}
-                </span>
-              )
+            {!isAdmin && (
+              <span className="hidden items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-xs text-slate-200 sm:inline-flex">
+                <ShieldCheck className="h-3.5 w-3.5 text-sky-300" />
+                {LABEL_ROLE[user.role]}
+                {user.ulp ? ` · ${user.ulp}` : ""}
+              </span>
             )}
+            {isAdmin && (
+              <span className="hidden items-center gap-1 rounded-full bg-[#FFD400]/15 px-3 py-1 text-xs font-medium text-[#FFD400] sm:inline-flex">
+                <ShieldCheck className="h-3.5 w-3.5" /> {LABEL_ROLE.ADMIN}
+              </span>
+            )}
+            {isAdmin && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setUsersOpen(true)}
+                className="border-slate-600 bg-transparent text-slate-200 hover:bg-slate-800 hover:text-white"
+              >
+                <Users className="mr-1.5 h-4 w-4" /> Pengguna
+              </Button>
+            )}
+            {isAdmin && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setTargetOpen(true)}
+                className="border-slate-600 bg-transparent text-slate-200 hover:bg-slate-800 hover:text-white"
+              >
+                <TargetIcon className="mr-1.5 h-4 w-4" /> Target
+              </Button>
+            )}
+            <UserMenu
+              user={{ nama: user.nama, username: user.username, role: user.role, ulp: user.ulp }}
+              isAdmin={isAdmin}
+              onKelolaPengguna={() => setUsersOpen(true)}
+              onAturTarget={() => setTargetOpen(true)}
+            />
             <Button
               size="sm"
               onClick={() => setUploadOpen(true)}
               className="bg-[#FFD400] font-semibold text-[#0f172a] hover:bg-[#f1c800]"
             >
               <Upload className="mr-1.5 h-4 w-4" /> Unggah Excel
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={async () => {
-                await fetch("/api/auth/logout", { method: "POST" });
-                setUser(null);
-                toast.info("Anda telah keluar.");
-              }}
-              className="border-slate-600 bg-transparent text-slate-200 hover:bg-slate-800 hover:text-white"
-            >
-              <LogOut className="h-4 w-4" />
-              <span className="hidden sm:inline">Keluar</span>
-              <span className="sr-only">Keluar</span>
             </Button>
           </div>
         </div>
