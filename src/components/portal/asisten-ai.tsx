@@ -212,14 +212,17 @@ export function AsistenAi({ open, onOpenChange, laporanList }: AsistenAiProps) {
 
   const blokBantuanKunci = galat?.butuhKey && (
     <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[13px] leading-relaxed text-amber-900">
-      <p className="font-semibold">Pasang kunci Gemini (sekali saja):</p>
+      <p className="font-semibold">Pasang kunci AI (sekali saja, cukup satu):</p>
       <ol className="mt-1 list-decimal space-y-0.5 pl-5">
         <li>
-          Buka <span className="font-mono">aistudio.google.com</span> &gt; <b>Get API key</b> &gt; salin kunci (gratis).
+          Buat kunci di salah satu layanan: <span className="font-mono">z.ai</span> (GLM),{" "}
+          <span className="font-mono">build.nvidia.com</span> (NVIDIA), atau{" "}
+          <span className="font-mono">opencode.ai</span> (OpenCode).
         </li>
         <li>
           Vercel &gt; proyek Anda &gt; <b>Settings</b> &gt; <b>Environment Variables</b> &gt; tambah{" "}
-          <span className="font-mono">GEMINI_API_KEY</span> dengan kunci tadi.
+          <span className="font-mono">ZAI_API_KEY</span> / <span className="font-mono">NVIDIA_API_KEY</span> /{" "}
+          <span className="font-mono">OPENCODE_API_KEY</span> sesuai kunci yang Anda punya.
         </li>
         <li>
           Tab <b>Deployments</b> &gt; deployment teratas &gt; <b>Redeploy</b>.
@@ -241,7 +244,7 @@ export function AsistenAi({ open, onOpenChange, laporanList }: AsistenAiProps) {
               </span>
               Asisten AI Evaluasi
               <Badge className="border-white/20 bg-white/10 text-[11px] font-medium text-[#FFD400] hover:bg-white/10">
-                Gemini
+                Multi-AI
               </Badge>
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-300 sm:text-sm">
@@ -291,7 +294,7 @@ export function AsistenAi({ open, onOpenChange, laporanList }: AsistenAiProps) {
           {/* ===== NARASI ===== */}
           <TabsContent value="narasi" className="mt-0 space-y-3">
             <p className="text-[13px] leading-relaxed text-muted-foreground">
-              Gemini menyusun narasi evaluasi gaya laporan resmi (Pendahuluan, Capaian, Analisis, Validasi,
+              AI menyusun narasi evaluasi gaya laporan resmi (Pendahuluan, Capaian, Analisis, Validasi,
               Kesimpulan &amp; Rekomendasi) dari data {terpilih ? `${NAMA_BULAN[terpilih.bulan - 1]} ${terpilih.tahun}` : "periode terpilih"}.
               Hasil tersimpan otomatis di tab Riwayat.
             </p>
@@ -497,7 +500,7 @@ export function AsistenAi({ open, onOpenChange, laporanList }: AsistenAiProps) {
         {/* Kaki dialog */}
         <div className="border-t bg-slate-50/70 px-5 py-2.5">
           <p className="text-[11px] leading-relaxed text-muted-foreground">
-            Hanya angka agregat unit yang dikirim ke Gemini — tidak ada data pelanggan individual. Periksa kembali
+            Hanya angka agregat unit yang dikirim ke layanan AI — tidak ada data pelanggan individual. Periksa kembali
             angka penting sebelum dipakai dalam dokumen resmi.
           </p>
         </div>

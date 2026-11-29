@@ -96,7 +96,7 @@ export function RingkasanAi({ detail }: RingkasanAiProps) {
               Ringkasan AI — {NAMA_BULAN[detail.bulan - 1]} {detail.tahun}
             </h3>
             <p className="text-[11px] text-muted-foreground">
-              disusun Gemini dari data laporan tersimpan
+              disusun AI dari data laporan tersimpan
             </p>
           </div>
         </div>

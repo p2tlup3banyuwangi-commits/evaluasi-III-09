@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
   }
   if (!aiTerkonfigurasi()) {
     return NextResponse.json(
-      { error: "Fitur AI belum dikonfigurasi di server (env GEMINI_API_KEY belum diisi).", butuhKey: true },
+      { error: "Fitur AI belum dikonfigurasi di server (isi salah satu env: ZAI_API_KEY, NVIDIA_API_KEY, OPENCODE_API_KEY, atau GEMINI_API_KEY).", butuhKey: true },
       { status: 503 }
     );
   }
