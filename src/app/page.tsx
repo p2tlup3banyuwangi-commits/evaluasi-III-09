@@ -5,6 +5,7 @@ import { Toaster, toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   ShieldCheck,
+  Sparkles,
   Upload,
   FileSpreadsheet,
   Target as TargetIcon,
@@ -16,6 +17,7 @@ import { UploadDialog } from "@/components/portal/upload-dialog";
 import { Dashboard } from "@/components/portal/dashboard";
 import { TargetDialog } from "@/components/portal/target-dialog";
 import { UsersDialog } from "@/components/portal/users-dialog";
+import { AsistenAi } from "@/components/portal/asisten-ai";
 import { UserMenu, LABEL_ROLE } from "@/components/portal/user-menu";
 import { LaporanRingkas } from "@/lib/types";
 
@@ -42,6 +44,7 @@ export default function Home() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [targetOpen, setTargetOpen] = useState(false);
   const [usersOpen, setUsersOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
 
   const isAdmin = user?.role === "ADMIN";
 
@@ -132,7 +135,8 @@ export default function Home() {
 
       {/* Header */}
       <header className="no-print sticky top-0 z-40 bg-gradient-to-r from-[#0b1b34] via-[#0f172a] to-[#133072] text-white shadow-md">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="pointer-events-none absolute -top-20 left-1/3 h-44 w-72 rounded-full bg-[#FFD400]/10 blur-3xl" />
+        <div className="relative mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FFD400] shadow-inner">
               <Zap className="h-7 w-7 text-[#0f172a]" fill="#0f172a" />
@@ -197,6 +201,15 @@ export default function Home() {
               onKelolaPengguna={() => setUsersOpen(true)}
               onAturTarget={() => setTargetOpen(true)}
             />
+            {adaLaporan && (
+              <Button
+                size="sm"
+                onClick={() => setAiOpen(true)}
+                className="bg-gradient-to-r from-[#b78900] to-[#d4a017] font-semibold text-white shadow-md transition hover:opacity-90"
+              >
+                <Sparkles className="mr-1.5 h-4 w-4" /> Asisten AI
+              </Button>
+            )}
             <Button
               size="sm"
               onClick={() => setUploadOpen(true)}
@@ -253,6 +266,7 @@ export default function Home() {
               muatData();
               muatTarget();
             }}
+            onBukaAsistenAi={() => setAiOpen(true)}
           />
         )}
       </main>
@@ -279,6 +293,9 @@ export default function Home() {
       </footer>
 
       <UploadDialog open={uploadOpen} onOpenChange={setUploadOpen} onSaved={muatData} />
+      {adaLaporan && (
+        <AsistenAi open={aiOpen} onOpenChange={setAiOpen} laporanList={laporanList} />
+      )}
       {isAdmin && (
         <>
           <TargetDialog

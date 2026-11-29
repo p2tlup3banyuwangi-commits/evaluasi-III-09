@@ -60,10 +60,10 @@ function KpiCard({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border bg-white p-4 shadow-sm">
+    <div className="rounded-2xl border bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
       <div className="flex items-center justify-between">
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FFD400]/20 text-[#8a6d00]">
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#FFD400]/35 to-[#FFD400]/10 text-[#8a6d00]">
           {ikon}
         </div>
       </div>

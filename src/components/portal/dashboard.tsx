@@ -14,7 +14,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Loader2, Printer, Trash2, Zap } from "lucide-react";
+import { Loader2, Printer, Sparkles, Trash2, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { NAMA_BULAN, formatTanggal } from "@/lib/format";
 import { LaporanDetail, LaporanRingkas } from "@/lib/types";
@@ -30,15 +30,17 @@ import {
 import { PanelRekonsiliasi, PanelValidasi } from "./panel-validasi";
 import { SorotanPanel } from "./sorotan-panel";
 import { TabelDetail } from "./tabel-detail";
+import { RingkasanAi } from "./ringkasan-ai";
 
 interface DashboardProps {
   laporanList: LaporanRingkas[];
   targets: { bulan: number; tahun: number; nilai: number }[];
   isAdmin: boolean;
   onRefresh: () => void;
+  onBukaAsistenAi: () => void;
 }
 
-export function Dashboard({ laporanList, targets, isAdmin, onRefresh }: DashboardProps) {
+export function Dashboard({ laporanList, targets, isAdmin, onRefresh, onBukaAsistenAi }: DashboardProps) {
   const [idTerpilih, setIdTerpilih] = useState<string | null>(null);
   const [cacheDetail, setCacheDetail] = useState<Record<string, LaporanDetail>>({});
   const [hapusBuka, setHapusBuka] = useState(false);
@@ -148,6 +150,13 @@ export function Dashboard({ laporanList, targets, isAdmin, onRefresh }: Dashboar
               {detail.oleh ? ` oleh ${detail.oleh}` : ""}
             </span>
           )}
+          <Button
+            size="sm"
+            onClick={onBukaAsistenAi}
+            className="bg-gradient-to-r from-[#b78900] to-[#d4a017] font-semibold text-white shadow-sm transition hover:opacity-90"
+          >
+            <Sparkles className="mr-1.5 h-3.5 w-3.5" /> Asisten AI
+          </Button>
           <Button variant="outline" size="sm" onClick={() => window.print()}>
             <Printer className="mr-1.5 h-3.5 w-3.5" /> Cetak Laporan
           </Button>
@@ -166,6 +175,7 @@ export function Dashboard({ laporanList, targets, isAdmin, onRefresh }: Dashboar
       ) : (
         <>
           <KpiCards detail={detail} sebelumnya={sebelumnya} targetBulan={targetBulan} targetYtd={targetYtd} />
+          <RingkasanAi detail={detail} />
           <SorotanPanel detail={detail} />
           <div className="grid gap-4 lg:grid-cols-2">
             <GrafikKomposisi detail={detail} />

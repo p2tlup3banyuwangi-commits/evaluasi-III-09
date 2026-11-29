@@ -19,7 +19,12 @@ import {
 } from "lucide-react";
 
 interface LoginScreenProps {
-  onSuccess: (user: { nama: string; role: string; ulp: string | null; username: string }) => void;
+  onSuccess: (user: {
+    nama: string;
+    role: "ADMIN" | "UP3" | "ULP";
+    ulp: string | null;
+    username: string;
+  }) => void;
 }
 
 const FITUR = [

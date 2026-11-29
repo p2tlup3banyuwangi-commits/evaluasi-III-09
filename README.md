@@ -19,6 +19,12 @@ Website evaluasi **Laporan Penjualan Tenaga Listrik (TUL III-09) AP2T Versi Pusa
 - **Tabel detail** 3 tab (Laporan 1 / Laporan 2 / EIS) + **ekspor CSV** dan **cetak PDF** (CSS print khusus). Audit unggahan: "Diunggah … oleh <nama>".
 - **Target pendapatan bulanan** (opsional) untuk evaluasi target vs realisasi.
 - **Status koneksi database** tampil di header & footer (PostgreSQL/Supabase).
+- **Asisten AI (Google Gemini)**:
+  - **Narasi Evaluasi Resmi** — teks utuh gaya laporan dinas (Pendahuluan, Capaian, Analisis Komposisi, Validasi & Rekonsiliasi, Catatan, Kesimpulan & Rekomendasi) siap salin ke dokumen unit; otomatis tersimpan di Riwayat (localStorage peramban).
+  - **Ringkasan AI di dashboard** — 4-5 kalimat inti periode terpilih, tersimpan per laporan.
+  - **Chat Tanya Data** — tanya-jawab berbahasa Indonesia; jawaban hanya dari angka laporan tersimpan (tanpa mengarang).
+  - Privasi: hanya angka agregat unit yang dikirim ke Gemini — tidak ada data pelanggan individual.
+  - Aktivasi: pasang env `GEMINI_API_KEY` (kunci gratis dari https://aistudio.google.com) di Vercel lalu Redeploy.
 
 ## Akun Awal
 
