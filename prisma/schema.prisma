@@ -170,3 +170,47 @@ model Target {
 
   @@unique([bulan, tahun])
 }
+
+// ===== KINERJA KPI (Kontrak Manajemen 2026) =====
+// Struktur: UP3 BANYUWANGI (5167) + 5 ULP (51670/51671/51672/51673/51675)
+
+// Satu unit penilaian kinerja (UP3 atau ULP)
+model KinerjaUnit {
+  id   String @id @default(cuid())
+  kode String @unique // 5167, 51670, ...
+  nama String
+  tipe String // UP3 | ULP
+  kpi  KinerjaKpi[]
+}
+
+// Satu baris KPI milik unit, dengan target 1 tahun + target kumulatif bulanan
+model KinerjaKpi {
+  id          String @id @default(cuid())
+  unit        KinerjaUnit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  unitId      String
+  urutan      Int
+  no          String? // nomor KPI (1.0, 2.0, a., ...)
+  nama        String
+  polaritas   String? // "naik" (↑) | "turun" (↓)
+  satuan      String?
+  bobot       Float?
+  targetTahun Float? // target 1 tahun
+  targetBulan Json? // [12] angka target kumulatif s.d. bulan (null = belum ada target)
+  realisasi   KinerjaRealisasi[]
+
+  @@index([unitId])
+}
+
+// Realisasi KUMULATIF satu KPI s.d. bulan tertentu (konvensi sama dengan Excel "S.D.")
+model KinerjaRealisasi {
+  id        String   @id @default(cuid())
+  kpi       KinerjaKpi @relation(fields: [kpiId], references: [id], onDelete: Cascade)
+  kpiId     String
+  bulan     Int // 1-12
+  nilai     Float
+  oleh      String? // pengguna yang menyimpan
+  updatedAt DateTime @updatedAt
+
+  @@unique([kpiId, bulan])
+  @@index([kpiId])
+}

@@ -11,12 +11,14 @@ import {
   Target as TargetIcon,
   Users,
   Zap,
+  Gauge,
 } from "lucide-react";
 import { LoginScreen } from "@/components/portal/login-screen";
 import { UploadDialog } from "@/components/portal/upload-dialog";
 import { Dashboard } from "@/components/portal/dashboard";
 import { TargetDialog } from "@/components/portal/target-dialog";
 import { UsersDialog } from "@/components/portal/users-dialog";
+import { KinerjaPanel } from "@/components/portal/kinerja-panel";
 import { AsistenAi } from "@/components/portal/asisten-ai";
 import { UserMenu, LABEL_ROLE } from "@/components/portal/user-menu";
 import { LaporanRingkas } from "@/lib/types";
@@ -45,6 +47,7 @@ export default function Home() {
   const [targetOpen, setTargetOpen] = useState(false);
   const [usersOpen, setUsersOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
+  const [kinerjaOpen, setKinerjaOpen] = useState(false);
 
   const isAdmin = user?.role === "ADMIN";
 
@@ -195,6 +198,14 @@ export default function Home() {
                 <TargetIcon className="mr-1.5 h-4 w-4" /> Target
               </Button>
             )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setKinerjaOpen(true)}
+              className="border-slate-600 bg-transparent text-slate-200 hover:bg-slate-800 hover:text-white"
+            >
+              <Gauge className="mr-1.5 h-4 w-4" /> Kinerja KPI
+            </Button>
             <UserMenu
               user={{ nama: user.nama, username: user.username, role: user.role, ulp: user.ulp }}
               isAdmin={isAdmin}
@@ -293,6 +304,11 @@ export default function Home() {
       </footer>
 
       <UploadDialog open={uploadOpen} onOpenChange={setUploadOpen} onSaved={muatData} />
+      <KinerjaPanel
+        open={kinerjaOpen}
+        onOpenChange={setKinerjaOpen}
+        user={{ nama: user.nama, username: user.username, role: user.role, ulp: user.ulp }}
+      />
       {adaLaporan && (
         <AsistenAi open={aiOpen} onOpenChange={setAiOpen} laporanList={laporanList} />
       )}
