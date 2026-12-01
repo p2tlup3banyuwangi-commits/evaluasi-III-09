@@ -214,3 +214,21 @@ model KinerjaRealisasi {
   @@unique([kpiId, bulan])
   @@index([kpiId])
 }
+
+// Tautan Google Sheets sebagai bahan evaluasi tambahan (dapat dipakai lintas tahun)
+model SpreadsheetLink {
+  id         String   @id @default(cuid())
+  judul      String
+  url        String // URL lengkap yang ditempel pengguna
+  docId      String? // ID dokumen Google Sheets (diekstrak otomatis)
+  gid        String? // ID tab bila pengguna menautkan tab tertentu
+  tahun      Int? // tahun data, untuk arsip tahunan
+  kategori   String? // SUSUT | KINERJA | LAPORAN | LAINNYA
+  keterangan String?
+  oleh       String? // nama pengguna yang menambahkan
+  aktif      Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  @@index([tahun])
+  @@index([kategori])
+}

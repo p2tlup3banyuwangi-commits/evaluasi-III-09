@@ -12,12 +12,14 @@ import {
   Users,
   Zap,
   Gauge,
+  Link2,
 } from "lucide-react";
 import { LoginScreen } from "@/components/portal/login-screen";
 import { UploadDialog } from "@/components/portal/upload-dialog";
 import { Dashboard } from "@/components/portal/dashboard";
 import { TargetDialog } from "@/components/portal/target-dialog";
 import { UsersDialog } from "@/components/portal/users-dialog";
+import { SpreadsheetDialog } from "@/components/portal/spreadsheet-dialog";
 import { KinerjaPanel } from "@/components/portal/kinerja-panel";
 import { AsistenAi } from "@/components/portal/asisten-ai";
 import { UserMenu, LABEL_ROLE } from "@/components/portal/user-menu";
@@ -48,6 +50,7 @@ export default function Home() {
   const [usersOpen, setUsersOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [kinerjaOpen, setKinerjaOpen] = useState(false);
+  const [spreadsheetOpen, setSpreadsheetOpen] = useState(false);
 
   const isAdmin = user?.role === "ADMIN";
 
@@ -201,6 +204,14 @@ export default function Home() {
             <Button
               variant="outline"
               size="sm"
+              onClick={() => setSpreadsheetOpen(true)}
+              className="border-slate-600 bg-transparent text-slate-200 hover:bg-slate-800 hover:text-white"
+            >
+              <Link2 className="mr-1.5 h-4 w-4" /> Konek Sheets
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => setKinerjaOpen(true)}
               className="border-slate-600 bg-transparent text-slate-200 hover:bg-slate-800 hover:text-white"
             >
@@ -308,6 +319,12 @@ export default function Home() {
         open={kinerjaOpen}
         onOpenChange={setKinerjaOpen}
         user={{ nama: user.nama, username: user.username, role: user.role, ulp: user.ulp }}
+      />
+      <SpreadsheetDialog
+        open={spreadsheetOpen}
+        onOpenChange={setSpreadsheetOpen}
+        role={user.role}
+        namaUser={user.nama}
       />
       {adaLaporan && (
         <AsistenAi open={aiOpen} onOpenChange={setAiOpen} laporanList={laporanList} />
