@@ -25,7 +25,7 @@ supabase/tambah-tabel-spreadsheet.sql        -> DDL tabel SpreadsheetLink (idemp
 LANGKAH AKTIVASI (pilih Opsi A ATAU B)
 --------------------------------------
 OPSI A - salin file (paling simpel):
-  1. Salin 4 file dari folder src/ dan prisma/ ke proyek lokal Anda,
+  1. Salin 5 file dari folder src/ dan prisma/ ke proyek lokal Anda,
      timpa file lama untuk page.tsx dan schema.prisma.
   2. Pastikan struktur folder sama persis.
 
@@ -45,6 +45,17 @@ LANJUTAN (wajib, untuk kedua opsi):
         git push
   5. Vercel akan otomatis deploy. Kalau tidak, klik Redeploy di dashboard
      Vercel (project amer-yanti-bwx/evaluasitiganolsembilan).
+
+FITUR BACA REAL-TIME (baru)
+---------------------------
+Setelah deploy, dialog Konek Spreadsheet otomatis membaca ISI sheet
+langsung dari Google setiap kali dibuka (maks 5 tautan terbaru) dan ada
+tombol ikon panah-putar di setiap kartu untuk baca ulang manual. Yang
+ditampilkan: daftar sheet + ukurannya, metrik penting terdeteksi
+(susut, capaian, target, jual, salur, gap, EWS, kode ULP), pratinjau
+sheet pertama, dan waktu pembacaan. Jadi kalau spreadsheet di Google
+diubah, tekan baca ulang -> angka di portal ikut terbaru.
+Syarat: sheet dibagikan "Anyone with the link: Viewer".
 
 CARA VERIFIKASI
 ---------------

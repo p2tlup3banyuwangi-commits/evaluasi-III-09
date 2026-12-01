@@ -24,6 +24,197 @@ index b264a4b..32fdcd1 100755
 +  @@index([tahun])
 +  @@index([kategori])
 +}
+diff --git a/src/app/api/spreadsheet/baca/route.ts b/src/app/api/spreadsheet/baca/route.ts
+new file mode 100644
+index 0000000..e0682ce
+--- /dev/null
++++ b/src/app/api/spreadsheet/baca/route.ts
+@@ -0,0 +1,185 @@
++import { NextRequest, NextResponse } from "next/server";
++import * as XLSX from "xlsx";
++import { db } from "@/lib/db";
++import { getSesiRequest } from "@/lib/auth";
++
++export const maxDuration = 60;
++export const dynamic = "force-dynamic";
++
++/** Kata kunci baris yang menarik untuk evaluasi (pencocokan tanpa memedulikan besar kecil huruf) */
++const KATA_KUNCI = [
++  "susut",
++  "capaian",
++  "target",
++  "realisasi",
++  "jual",
++  "salur",
++  "gap",
++  "ews",
++  "mom",
++  "up3",
++  "bwk",
++  "rgj",
++  "mcr",
++  "jjg",
++  "gtg",
++  "ulp",
++];
++const MAX_METRIK = 40;
++const MAX_NILAI = 14;
++const MAX_SCAN_BARIS = 300;
++const MAX_PRATINJAU_BARIS = 12;
++const MAX_PRATINJAU_KOLOM = 10;
++const MAX_UNDUH = 20 * 1024 * 1024; // 20 MB
++
++/** GET ?id= — baca isi spreadsheet langsung dari Google (real-time, tanpa cache) */
++export async function GET(request: NextRequest) {
++  const sesi = getSesiRequest(request);
++  if (!sesi) {
++    return NextResponse.json({ error: "Silakan login terlebih dahulu." }, { status: 401 });
++  }
++  const id = request.nextUrl.searchParams.get("id");
++  if (!id) {
++    return NextResponse.json({ error: "Parameter id wajib." }, { status: 400 });
++  }
++  const link = await db.spreadsheetLink.findUnique({ where: { id } });
++  if (!link || !link.aktif) {
++    return NextResponse.json({ error: "Tautan tidak ditemukan." }, { status: 404 });
++  }
++  if (!link.docId) {
++    return NextResponse.json({ error: "Tautan tidak memiliki ID dokumen Google Sheets." }, { status: 400 });
++  }
++
++  // Unduh workbook sebagai xlsx langsung dari Google
++  let buffer: Buffer;
++  try {
++    const controller = new AbortController();
++    const timer = setTimeout(() => controller.abort(), 25000);
++    const urlEkspor = `https://docs.google.com/spreadsheets/d/${link.docId}/export?format=xlsx`;
++    const res = await fetch(urlEkspor, { signal: controller.signal, redirect: "follow" });
++    clearTimeout(timer);
++    if (!res.ok) {
++      return NextResponse.json(
++        {
++          error:
++            "Google menolak unduhan (status " +
++            res.status +
++            "). Pastikan sheet dibagikan Anyone with the link: Viewer.",
++        },
++        { status: 502 }
++      );
++    }
++    const tipe = res.headers.get("content-type") ?? "";
++    if (tipe.includes("html")) {
++      return NextResponse.json(
++        {
++          error:
++            "Spreadsheet ini tidak bisa dibaca otomatis karena setelan berbagi belum publik. Ubah ke Anyone with the link: Viewer, lalu baca ulang.",
++        },
++        { status: 502 }
++      );
++    }
++    const panjang = Number(res.headers.get("content-length") ?? "0");
++    if (panjang > MAX_UNDUH) {
++      return NextResponse.json({ error: "Ukuran file melebihi 20 MB." }, { status: 413 });
++    }
++    const ab = await res.arrayBuffer();
++    if (ab.byteLength > MAX_UNDUH) {
++      return NextResponse.json({ error: "Ukuran file melebihi 20 MB." }, { status: 413 });
++    }
++    buffer = Buffer.from(ab);
++  } catch {
++    return NextResponse.json(
++      { error: "Gagal mengunduh dari Google (jaringan/waktu habis). Coba lagi." },
++      { status: 502 }
++    );
++  }
++
++  // Parse workbook
++  let wb: XLSX.WorkBook;
++  try {
++    wb = XLSX.read(buffer, { type: "buffer" });
++  } catch {
++    return NextResponse.json(
++      { error: "Isi tautan bukan workbook Excel yang dapat dibaca." },
++      { status: 502 }
++    );
++  }
++
++  const sheets: { nama: string; baris: number; kolom: number }[] = [];
++  const metrik: { sheet: string; label: string; nilai: number[] }[] = [];
++
++  for (const nama of wb.SheetNames) {
++    const ws = wb.Sheets[nama];
++    if (!ws) continue;
++
++    // Ukuran sheet
++    let baris = 0;
++    let kolom = 0;
++    const ref = ws["!ref"];
++    if (ref) {
++      const rng = XLSX.utils.decode_range(ref);
++      baris = rng.e.r - rng.s.r + 1;
++      kolom = rng.e.c - rng.s.c + 1;
++    }
++    sheets.push({ nama, baris, kolom });
++
++    // Pindai baris berlabel kata kunci -> ambil angka di kanannya
++    if (metrik.length < MAX_METRIK) {
++      const matriks = XLSX.utils.sheet_to_json<unknown[]>(ws, {
++        header: 1,
++        defval: null,
++        raw: true,
++      });
++      const batas = Math.min(matriks.length, MAX_SCAN_BARIS);
++      for (let i = 0; i < batas && metrik.length < MAX_METRIK; i++) {
++        const bar = matriks[i] ?? [];
++        const label = bar
++          .slice(0, 3)
++          .filter((c) => c !== null && c !== undefined && String(c).trim() !== "")
++          .map((c) => String(c))
++          .join(" ")
++          .trim();
++        if (!label) continue;
++        const lower = label.toLowerCase();
++        if (!KATA_KUNCI.some((k) => lower.includes(k))) continue;
++        const nilai: number[] = [];
++        for (let c = 3; c < bar.length && nilai.length < MAX_NILAI; c++) {
++          const v = bar[c];
++          if (typeof v === "number" && isFinite(v)) nilai.push(Math.round(v * 100) / 100);
++        }
++        if (nilai.length > 0) {
++          metrik.push({ sheet: nama, label: label.slice(0, 90), nilai });
++        }
++      }
++    }
++  }
++
++  // Pratinjau sheet pertama (ekspor xlsx Google selalu berisi semua sheet berurutan;
++  // gid tautan tidak bisa dipetakan ke nama sheet di file xlsx)
++  const namaPratinjau = wb.SheetNames[0];
++  const wsP = namaPratinjau ? wb.Sheets[namaPratinjau] : undefined;
++  let pratinjau: { sheet: string; baris: string[][] } = { sheet: "", baris: [] };
++  if (wsP) {
++    const matriks = XLSX.utils.sheet_to_json<string[]>(wsP, {
++      header: 1,
++      defval: "",
++      raw: false,
++    });
++    const ambil = matriks
++      .slice(0, MAX_PRATINJAU_BARIS)
++      .map((bar) =>
++        (bar ?? []).slice(0, MAX_PRATINJAU_KOLOM).map((c) => String(c ?? "").slice(0, 40))
++      );
++    pratinjau = { sheet: namaPratinjau, baris: ambil };
++  }
++
++  return NextResponse.json({
++    judul: link.judul,
++    dibacaPada: new Date().toISOString(),
++    jumlahSheet: sheets.length,
++    sheets,
++    metrik,
++    pratinjau,
++  });
++}
 diff --git a/src/app/api/spreadsheet/route.ts b/src/app/api/spreadsheet/route.ts
 new file mode 100644
 index 0000000..decc540
@@ -231,10 +422,10 @@ index 643826d..a70350f 100755
        )}
 diff --git a/src/components/portal/spreadsheet-dialog.tsx b/src/components/portal/spreadsheet-dialog.tsx
 new file mode 100644
-index 0000000..dc621b4
+index 0000000..3b45635
 --- /dev/null
 +++ b/src/components/portal/spreadsheet-dialog.tsx
-@@ -0,0 +1,315 @@
+@@ -0,0 +1,462 @@
 +"use client";
 +
 +import { useCallback, useEffect, useState } from "react";
@@ -266,7 +457,7 @@ index 0000000..dc621b4
 +  SelectTrigger,
 +  SelectValue,
 +} from "@/components/ui/select";
-+import { ExternalLink, FileSpreadsheet, Link2, Loader2, Plus, Trash2 } from "lucide-react";
++import { ExternalLink, FileSpreadsheet, Link2, Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
 +import { toast } from "sonner";
 +
 +interface Tautan {
@@ -279,6 +470,14 @@ index 0000000..dc621b4
 +  keterangan: string | null;
 +  oleh: string | null;
 +  createdAt: string;
++}
++
++interface Bacaan {
++  dibacaPada: string;
++  jumlahSheet: number;
++  sheets: { nama: string; baris: number; kolom: number }[];
++  metrik: { sheet: string; label: string; nilai: number[] }[];
++  pratinjau: { sheet: string; baris: string[][] };
 +}
 +
 +interface SpreadsheetDialogProps {
@@ -295,11 +494,27 @@ index 0000000..dc621b4
 +  LAINNYA: "Lainnya",
 +};
 +
++const fmtAngka = (n: number) =>
++  new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 }).format(n);
++
++function formatWaktu(iso: string) {
++  return new Date(iso).toLocaleString("id-ID", {
++    day: "numeric",
++    month: "short",
++    year: "numeric",
++    hour: "2-digit",
++    minute: "2-digit",
++  });
++}
++
 +export function SpreadsheetDialog({ open, onOpenChange, role, namaUser }: SpreadsheetDialogProps) {
 +  const [links, setLinks] = useState<Tautan[]>([]);
 +  const [memuat, setMemuat] = useState(false);
 +  const [menyimpan, setMenyimpan] = useState(false);
 +  const [hapusTarget, setHapusTarget] = useState<Tautan | null>(null);
++  const [bacaan, setBacaan] = useState<Record<string, Bacaan>>({});
++  const [gagalBaca, setGagalBaca] = useState<Record<string, string>>({});
++  const [membaca, setMembaca] = useState<string | null>(null);
 +  const [form, setForm] = useState({
 +    judul: "",
 +    url: "",
@@ -308,23 +523,63 @@ index 0000000..dc621b4
 +    keterangan: "",
 +  });
 +
-+  const muat = useCallback(async () => {
++  const muat = useCallback(async (): Promise<Tautan[]> => {
 +    setMemuat(true);
 +    try {
 +      const res = await fetch("/api/spreadsheet");
 +      const data = await res.json();
-+      if (res.ok) setLinks(data.links ?? []);
-+      else toast.error(data.error || "Gagal memuat tautan spreadsheet.");
++      if (res.ok) {
++        setLinks(data.links ?? []);
++        return data.links ?? [];
++      }
++      toast.error(data.error || "Gagal memuat tautan spreadsheet.");
++      return [];
 +    } catch {
 +      toast.error("Gagal memuat tautan spreadsheet.");
++      return [];
 +    } finally {
 +      setMemuat(false);
 +    }
 +  }, []);
 +
++  /** Baca isi spreadsheet langsung dari Google (real-time) */
++  const baca = useCallback(async (l: Tautan) => {
++    setMembaca(l.id);
++    try {
++      const res = await fetch(`/api/spreadsheet/baca?id=${l.id}`);
++      const data = await res.json();
++      if (res.ok) {
++        setBacaan((p) => ({ ...p, [l.id]: data as Bacaan }));
++        setGagalBaca((p) => {
++          const q = { ...p };
++          delete q[l.id];
++          return q;
++        });
++      } else {
++        setGagalBaca((p) => ({ ...p, [l.id]: data.error || "Gagal membaca spreadsheet." }));
++      }
++    } catch {
++      setGagalBaca((p) => ({ ...p, [l.id]: "Gagal membaca spreadsheet (jaringan)." }));
++    } finally {
++      setMembaca(null);
++    }
++  }, []);
++
 +  useEffect(() => {
-+    if (open) muat();
-+  }, [open, muat]);
++    if (!open) return;
++    let batal = false;
++    muat().then(async (daftar) => {
++      // Baca otomatis isi sheet (maks 5 tautan terbaru) secara berurutan
++      // supaya analisa yang tampil selalu versi terbaru dari Google
++      for (const l of daftar.slice(0, 5)) {
++        if (batal) return;
++        await baca(l);
++      }
++    });
++    return () => {
++      batal = true;
++    };
++  }, [open, muat, baca]);
 +
 +  async function tambah(e: React.FormEvent) {
 +    e.preventDefault();
@@ -389,8 +644,10 @@ index 0000000..dc621b4
 +            <DialogDescription>
 +              Tempel tautan Google Sheets yang dipakai unit (susut, kinerja, laporan) agar selalu tersedia di
 +              portal sebagai bahan evaluasi — datanya banyak di spreadsheet dan tautan ini bisa dipakai lagi di
-+              tahun-tahun berikutnya. Sheet harus dibagikan minimal <b>Anyone with the link: Viewer</b> agar
-+              bisa diverifikasi dan dibuka langsung dari portal.
++              tahun-tahun berikutnya. Portal juga <b>membaca isi sheet secara langsung (real-time)</b> setiap
++              kali dibuka atau tombol baca ditekan, jadi kalau spreadsheet diubah, analisa di sini ikut
++              berubah. Sheet harus dibagikan minimal <b>Anyone with the link: Viewer</b> agar bisa dibaca
++              otomatis.
 +            </DialogDescription>
 +          </DialogHeader>
 +
@@ -505,8 +762,89 @@ index 0000000..dc621b4
 +                        year: "numeric",
 +                      })}
 +                    </p>
++                    {gagalBaca[l.id] && (
++                      <p className="mt-2 rounded-lg bg-red-50 px-2.5 py-2 text-xs text-red-700">
++                        {gagalBaca[l.id]}
++                      </p>
++                    )}
++                    {bacaan[l.id] && (
++                      <div className="mt-2 space-y-2 rounded-lg border bg-slate-50 p-2.5">
++                        <p className="text-[11px] font-medium text-emerald-700">
++                          Dibaca langsung dari Google: {formatWaktu(bacaan[l.id].dibacaPada)} ·{" "}
++                          {bacaan[l.id].jumlahSheet} sheet
++                        </p>
++                        <div className="flex flex-wrap gap-1">
++                          {bacaan[l.id].sheets.slice(0, 12).map((s) => (
++                            <Badge key={s.nama} variant="outline" className="text-[10px] font-normal">
++                              {s.nama} ({s.baris}×{s.kolom})
++                            </Badge>
++                          ))}
++                          {bacaan[l.id].sheets.length > 12 && (
++                            <Badge variant="secondary" className="text-[10px]">
++                              +{bacaan[l.id].sheets.length - 12} sheet lain
++                            </Badge>
++                          )}
++                        </div>
++                        {bacaan[l.id].metrik.length > 0 && (
++                          <div className="overflow-x-auto rounded-md border">
++                            <table className="w-full min-w-[420px] text-left text-[11px]">
++                              <thead className="bg-slate-100 text-slate-600">
++                                <tr>
++                                  <th className="px-2 py-1.5 font-medium">Metrik terdeteksi</th>
++                                  <th className="px-2 py-1.5 font-medium">Angka dari sheet</th>
++                                </tr>
++                              </thead>
++                              <tbody>
++                                {bacaan[l.id].metrik.slice(0, 10).map((m, i) => (
++                                  <tr key={i} className="border-t">
++                                    <td className="px-2 py-1 font-medium">{m.label}</td>
++                                    <td className="px-2 py-1 tabular-nums text-slate-600">
++                                      <span className="text-[10px] text-slate-400">[{m.sheet}] </span>
++                                      {m.nilai.slice(-6).map(fmtAngka).join(" · ")}
++                                    </td>
++                                  </tr>
++                                ))}
++                              </tbody>
++                            </table>
++                          </div>
++                        )}
++                        {bacaan[l.id].pratinjau.baris.length > 0 && (
++                          <details>
++                            <summary className="cursor-pointer text-[11px] font-medium text-slate-600">
++                              Pratinjau sheet &quot;{bacaan[l.id].pratinjau.sheet}&quot;
++                            </summary>
++                            <div className="mt-1 overflow-x-auto rounded-md border">
++                              <table className="min-w-[480px] text-left text-[10px]">
++                                <tbody>
++                                  {bacaan[l.id].pratinjau.baris.map((bar, i) => (
++                                    <tr key={i} className={i === 0 ? "bg-slate-100 font-medium" : "border-t"}>
++                                      {bar.map((c, j) => (
++                                        <td key={j} className="max-w-[140px] truncate px-1.5 py-1">
++                                          {c}
++                                        </td>
++                                      ))}
++                                    </tr>
++                                  ))}
++                                </tbody>
++                              </table>
++                            </div>
++                          </details>
++                        )}
++                      </div>
++                    )}
 +                  </div>
 +                  <div className="flex shrink-0 items-center gap-1">
++                    <Button
++                      variant="outline"
++                      size="sm"
++                      onClick={() => baca(l)}
++                      disabled={membaca === l.id}
++                      title="Baca isi sheet langsung dari Google (real-time)"
++                    >
++                      <RefreshCw
++                        className={`h-3.5 w-3.5 ${membaca === l.id ? "animate-spin" : ""}`}
++                      />
++                    </Button>
 +                    <Button variant="outline" size="sm" asChild>
 +                      <a href={l.url} target="_blank" rel="noopener noreferrer">
 +                        <ExternalLink className="h-3.5 w-3.5" />
