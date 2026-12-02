@@ -25,7 +25,7 @@ supabase/tambah-tabel-spreadsheet.sql        -> DDL tabel SpreadsheetLink (idemp
 LANGKAH AKTIVASI (pilih Opsi A ATAU B)
 --------------------------------------
 OPSI A - salin file (paling simpel):
-  1. Salin 5 file dari folder src/ dan prisma/ ke proyek lokal Anda,
+  1. Salin 6 file dari folder src/ dan prisma/ ke proyek lokal Anda,
      timpa file lama untuk page.tsx dan schema.prisma.
   2. Pastikan struktur folder sama persis.
 
@@ -48,13 +48,16 @@ LANJUTAN (wajib, untuk kedua opsi):
 
 FITUR BACA REAL-TIME (baru)
 ---------------------------
-Setelah deploy, dialog Konek Spreadsheet otomatis membaca ISI sheet
-langsung dari Google setiap kali dibuka (maks 5 tautan terbaru) dan ada
-tombol ikon panah-putar di setiap kartu untuk baca ulang manual. Yang
-ditampilkan: daftar sheet + ukurannya, metrik penting terdeteksi
-(susut, capaian, target, jual, salur, gap, EWS, kode ULP), pratinjau
-sheet pertama, dan waktu pembacaan. Jadi kalau spreadsheet di Google
-diubah, tekan baca ulang -> angka di portal ikut terbaru.
+1) DI DASHBOARD UTAMA: setelah login, di atas tabel evaluasi ada seksi
+   "Data Spreadsheet Terhubung" berbentuk kartu per tautan. Otomatis
+   membaca 3 tautan terbaru saat halaman dibuka; tombol panah-putar di
+   kartu = baca ulang satu, tombol "Perbarui Semua" = baca ulang semua.
+   Isi kartu: waktu baca, jumlah sheet, 5 metrik utama (susut, capaian,
+   target, jual, salur, gap, EWS, kode ULP) + detail metrik lainnya,
+   dan tautan buka sheet di Google. Jadi kalau spreadsheet di Google
+   diubah, klik perbarui -> angka di dashboard langsung ikut terbaru.
+2) DI DIALOG KONEK SHEETS: pembacaan otomatis maks 5 tautan + pratinjau
+   isi sheet pertama.
 Syarat: sheet dibagikan "Anyone with the link: Viewer".
 
 CARA VERIFIKASI
