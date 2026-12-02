@@ -2,12 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSesiRequest } from "@/lib/auth";
 import { KesalahanAi, aiTerkonfigurasi, panggilGemini } from "@/lib/ai";
 import { konteksKeTeks, kumpulkanKonteks } from "@/lib/konteks-ai";
+import { konteksSpreadsheet } from "@/lib/baca-sheet-server";
 
 export const maxDuration = 60;
 
 const INSTRUKSI_SISTEM = `Anda asisten data penjualan tenaga listrik PLN unit TUL III-09.
-Jawab PERTANYAAN pengguna HANYA dari KONTEKS DATA yang diberikan; angka harus persis dari konteks.
-Bila konteks tidak memuat jawabannya, katakan dengan jujur bahwa data tidak tersedia dan sarankan periode atau data lain.
+Jawab PERTANYAAN pengguna HANYA dari KONTEKS yang diberikan, yaitu gabungan:
+(1) DATA EVALUASI dari database laporan bulanan, dan
+(2) DATA SPREADSHEET TERHUBUNG yang dibaca real-time dari Google Sheets (mis. monitoring susut, GAP & potensi, EWS, jual-beli).
+Angka harus persis dari konteks. Bila jawaban berasal dari spreadsheet, sebutkan sumbernya (nama spreadsheet/sheet) secara singkat.
+Bila kedua sumber tidak memuat jawabannya, katakan dengan jujur bahwa data tidak tersedia dan sarankan periode atau data lain.
 Jawaban ringkas 1-4 kalimat Bahasa Indonesia formal; boleh memakai Rp, persen, dan satuan kWh. Dilarang mengarang.`;
 
 interface PesanRiwayat {
@@ -45,9 +49,16 @@ export async function POST(request: NextRequest) {
   }
   if (pesan.length > 1000) pesan = pesan.slice(0, 1000);
 
-  const konteks = await kumpulkanKonteks(bulan, tahun);
-  if (!konteks) {
-    return NextResponse.json({ error: "Belum ada data laporan." }, { status: 404 });
+  // Konteks database + data spreadsheet real-time (digabung; kegagalan Google tidak menggagalkan jawaban)
+  const [konteks, blokSheet] = await Promise.all([
+    kumpulkanKonteks(bulan, tahun).catch(() => null),
+    konteksSpreadsheet().catch(() => ""),
+  ]);
+  if (!konteks && !blokSheet) {
+    return NextResponse.json(
+      { error: "Belum ada data laporan dan tidak ada spreadsheet terhubung yang bisa dibaca." },
+      { status: 404 }
+    );
   }
 
   const barisRiwayat = riwayat
@@ -55,10 +66,18 @@ export async function POST(request: NextRequest) {
     .map((r) => `${r.peran === "user" ? "Pengguna" : "Asisten"}: ${r.teks.slice(0, 500)}`)
     .join("\n");
 
+  const bagianKonteks: string[] = [];
+  if (konteks) {
+    bagianKonteks.push(`(1) DATA EVALUASI DATABASE (${konteks.periode}):\n${konteksKeTeks(konteks)}`);
+  }
+  if (blokSheet) {
+    bagianKonteks.push(`(2) DATA SPREADSHEET TERHUBUNG — REAL-TIME dari Google Sheets:\n${blokSheet}`);
+  }
+
   const prompt = [
     "[TUGAS: CHAT]",
-    `KONTEKS DATA (${konteks.periode}):`,
-    konteksKeTeks(konteks),
+    "KONTEKS DATA:",
+    ...bagianKonteks,
     barisRiwayat ? `\nRIWAYAT PERCAKAPAN:\n${barisRiwayat}` : "",
     `\nPERTANYAAN: ${pesan}`,
   ].join("\n");
@@ -69,7 +88,7 @@ export async function POST(request: NextRequest) {
       pengguna: prompt,
       temperature: 0.2,
     });
-    return NextResponse.json({ jawaban, periode: konteks.periode });
+    return NextResponse.json({ jawaban, periode: konteks?.periode ?? "Spreadsheet terhubung" });
   } catch (e) {
     if (e instanceof KesalahanAi) {
       return NextResponse.json({ error: e.message, butuhKey: e.butuhKey }, { status: 502 });
