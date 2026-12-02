@@ -21,6 +21,7 @@ import { TargetDialog } from "@/components/portal/target-dialog";
 import { UsersDialog } from "@/components/portal/users-dialog";
 import { SpreadsheetDialog } from "@/components/portal/spreadsheet-dialog";
 import { SpreadsheetDashboard } from "@/components/portal/spreadsheet-dashboard";
+import { SimpelDashboard } from "@/components/portal/simpel-dashboard";
 import { KinerjaPanel } from "@/components/portal/kinerja-panel";
 import { AsistenAi } from "@/components/portal/asisten-ai";
 import { UserMenu, LABEL_ROLE } from "@/components/portal/user-menu";
@@ -249,6 +250,9 @@ export default function Home() {
       <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-5 sm:px-4">
         {/* Data real-time dari Google Sheets yang terhubung */}
         <SpreadsheetDashboard onBukaKelola={() => setSpreadsheetOpen(true)} />
+
+        {/* Data real-time dari aplikasi SIMPEL-S (monitoring susut PLN) */}
+        <SimpelDashboard />
 
         {!adaLaporan ? (
           /* Keadaan kosong */
