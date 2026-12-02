@@ -25,14 +25,15 @@ index b264a4b..32fdcd1 100755
 +  @@index([kategori])
 +}
 diff --git a/src/app/api/ai/chat/route.ts b/src/app/api/ai/chat/route.ts
-index ec34b89..0c0e8a2 100755
+index ec34b89..c1a92f2 100755
 --- a/src/app/api/ai/chat/route.ts
 +++ b/src/app/api/ai/chat/route.ts
-@@ -2,12 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
+@@ -2,12 +2,18 @@ import { NextRequest, NextResponse } from "next/server";
  import { getSesiRequest } from "@/lib/auth";
  import { KesalahanAi, aiTerkonfigurasi, panggilGemini } from "@/lib/ai";
  import { konteksKeTeks, kumpulkanKonteks } from "@/lib/konteks-ai";
 +import { konteksSpreadsheet } from "@/lib/baca-sheet-server";
++import { konteksSimpel } from "@/lib/simpel-server";
  
  export const maxDuration = 60;
  
@@ -40,34 +41,36 @@ index ec34b89..0c0e8a2 100755
 -Jawab PERTANYAAN pengguna HANYA dari KONTEKS DATA yang diberikan; angka harus persis dari konteks.
 -Bila konteks tidak memuat jawabannya, katakan dengan jujur bahwa data tidak tersedia dan sarankan periode atau data lain.
 +Jawab PERTANYAAN pengguna HANYA dari KONTEKS yang diberikan, yaitu gabungan:
-+(1) DATA EVALUASI dari database laporan bulanan, dan
-+(2) DATA SPREADSHEET TERHUBUNG yang dibaca real-time dari Google Sheets (mis. monitoring susut, GAP & potensi, EWS, jual-beli).
-+Angka harus persis dari konteks. Bila jawaban berasal dari spreadsheet, sebutkan sumbernya (nama spreadsheet/sheet) secara singkat.
-+Bila kedua sumber tidak memuat jawabannya, katakan dengan jujur bahwa data tidak tersedia dan sarankan periode atau data lain.
++(1) DATA EVALUASI dari database laporan bulanan,
++(2) DATA SPREADSHEET TERHUBUNG yang dibaca real-time dari Google Sheets (mis. monitoring susut, GAP & potensi, EWS, jual-beli), dan
++(3) DATA SIMPEL-S yang dibaca real-time dari aplikasi monitoring susut PLN (rekap susut per wilayah, neraca energi, tren bulanan).
++Angka harus persis dari konteks. Bila jawaban berasal dari spreadsheet/SIMPEL-S, sebutkan sumbernya (nama spreadsheet/sheet atau "SIMPEL-S") secara singkat.
++Bila sumber tidak memuat jawabannya, katakan dengan jujur bahwa data tidak tersedia dan sarankan periode atau data lain.
  Jawaban ringkas 1-4 kalimat Bahasa Indonesia formal; boleh memakai Rp, persen, dan satuan kWh. Dilarang mengarang.`;
  
  interface PesanRiwayat {
-@@ -45,9 +49,16 @@ export async function POST(request: NextRequest) {
+@@ -45,9 +51,17 @@ export async function POST(request: NextRequest) {
    }
    if (pesan.length > 1000) pesan = pesan.slice(0, 1000);
  
 -  const konteks = await kumpulkanKonteks(bulan, tahun);
 -  if (!konteks) {
 -    return NextResponse.json({ error: "Belum ada data laporan." }, { status: 404 });
-+  // Konteks database + data spreadsheet real-time (digabung; kegagalan Google tidak menggagalkan jawaban)
-+  const [konteks, blokSheet] = await Promise.all([
++  // Konteks database + data spreadsheet real-time + SIMPEL-S (kegagalan satu sumber tidak menggagalkan jawaban)
++  const [konteks, blokSheet, blokSimpel] = await Promise.all([
 +    kumpulkanKonteks(bulan, tahun).catch(() => null),
 +    konteksSpreadsheet().catch(() => ""),
++    konteksSimpel().catch(() => ""),
 +  ]);
-+  if (!konteks && !blokSheet) {
++  if (!konteks && !blokSheet && !blokSimpel) {
 +    return NextResponse.json(
-+      { error: "Belum ada data laporan dan tidak ada spreadsheet terhubung yang bisa dibaca." },
++      { error: "Belum ada data laporan, tidak ada spreadsheet terhubung, dan SIMPEL-S tidak bisa dibaca." },
 +      { status: 404 }
 +    );
    }
  
    const barisRiwayat = riwayat
-@@ -55,10 +66,18 @@ export async function POST(request: NextRequest) {
+@@ -55,10 +69,21 @@ export async function POST(request: NextRequest) {
      .map((r) => `${r.peran === "user" ? "Pengguna" : "Asisten"}: ${r.teks.slice(0, 500)}`)
      .join("\n");
  
@@ -77,6 +80,9 @@ index ec34b89..0c0e8a2 100755
 +  }
 +  if (blokSheet) {
 +    bagianKonteks.push(`(2) DATA SPREADSHEET TERHUBUNG — REAL-TIME dari Google Sheets:\n${blokSheet}`);
++  }
++  if (blokSimpel) {
++    bagianKonteks.push(`(3) DATA SIMPEL-S — REAL-TIME dari aplikasi monitoring susut PLN:\n${blokSimpel}`);
 +  }
 +
    const prompt = [
@@ -88,15 +94,56 @@ index ec34b89..0c0e8a2 100755
      barisRiwayat ? `\nRIWAYAT PERCAKAPAN:\n${barisRiwayat}` : "",
      `\nPERTANYAAN: ${pesan}`,
    ].join("\n");
-@@ -69,7 +88,7 @@ export async function POST(request: NextRequest) {
+@@ -69,7 +94,7 @@ export async function POST(request: NextRequest) {
        pengguna: prompt,
        temperature: 0.2,
      });
 -    return NextResponse.json({ jawaban, periode: konteks.periode });
-+    return NextResponse.json({ jawaban, periode: konteks?.periode ?? "Spreadsheet terhubung" });
++    return NextResponse.json({ jawaban, periode: konteks?.periode ?? "Data real-time (Spreadsheet/SIMPEL-S)" });
    } catch (e) {
      if (e instanceof KesalahanAi) {
        return NextResponse.json({ error: e.message, butuhKey: e.butuhKey }, { status: 502 });
+diff --git a/src/app/api/simpel/baca/route.ts b/src/app/api/simpel/baca/route.ts
+new file mode 100644
+index 0000000..54520e6
+--- /dev/null
++++ b/src/app/api/simpel/baca/route.ts
+@@ -0,0 +1,35 @@
++import { NextRequest, NextResponse } from "next/server";
++import { getSesiRequest } from "@/lib/auth";
++import { ringkasanSimpel } from "@/lib/simpel-server";
++
++export const maxDuration = 60;
++export const dynamic = "force-dynamic";
++
++/** GET — baca data real-time dari SIMPEL-S (https://194.233.74.59):
++ *  rekap susut per wilayah, neraca energi, tren bulanan, susut per ULP.
++ *  Data di-cache server 5 menit supaya server SIMPEL-S tidak dibebani. */
++export async function GET(request: NextRequest) {
++  const sesi = getSesiRequest(request);
++  if (!sesi) {
++    return NextResponse.json({ error: "Silakan login terlebih dahulu." }, { status: 401 });
++  }
++
++  try {
++    const data = await ringkasanSimpel();
++    if (!data) {
++      return NextResponse.json(
++        {
++          error:
++            "Gagal membaca SIMPEL-S dari server (server tidak terjangkau atau kredensial SIMPEL_USER/SIMPEL_PASSWORD belum diatur di env).",
++        },
++        { status: 502 }
++      );
++    }
++    return NextResponse.json(data);
++  } catch {
++    return NextResponse.json(
++      { error: "Gagal membaca data SIMPEL-S. Coba lagi beberapa saat." },
++      { status: 500 }
++    );
++  }
++}
 diff --git a/src/app/api/spreadsheet/baca/route.ts b/src/app/api/spreadsheet/baca/route.ts
 new file mode 100755
 index 0000000..e0682ce
@@ -439,10 +486,10 @@ index 0000000..decc540
 +  return NextResponse.json({ ok: true });
 +}
 diff --git a/src/app/page.tsx b/src/app/page.tsx
-index 643826d..9b8f8bf 100755
+index 643826d..31c2fd8 100755
 --- a/src/app/page.tsx
 +++ b/src/app/page.tsx
-@@ -12,12 +12,15 @@ import {
+@@ -12,12 +12,16 @@ import {
    Users,
    Zap,
    Gauge,
@@ -455,10 +502,11 @@ index 643826d..9b8f8bf 100755
  import { UsersDialog } from "@/components/portal/users-dialog";
 +import { SpreadsheetDialog } from "@/components/portal/spreadsheet-dialog";
 +import { SpreadsheetDashboard } from "@/components/portal/spreadsheet-dashboard";
++import { SimpelDashboard } from "@/components/portal/simpel-dashboard";
  import { KinerjaPanel } from "@/components/portal/kinerja-panel";
  import { AsistenAi } from "@/components/portal/asisten-ai";
  import { UserMenu, LABEL_ROLE } from "@/components/portal/user-menu";
-@@ -48,6 +51,7 @@ export default function Home() {
+@@ -48,6 +52,7 @@ export default function Home() {
    const [usersOpen, setUsersOpen] = useState(false);
    const [aiOpen, setAiOpen] = useState(false);
    const [kinerjaOpen, setKinerjaOpen] = useState(false);
@@ -466,7 +514,7 @@ index 643826d..9b8f8bf 100755
  
    const isAdmin = user?.role === "ADMIN";
  
-@@ -198,6 +202,14 @@ export default function Home() {
+@@ -198,6 +203,14 @@ export default function Home() {
                  <TargetIcon className="mr-1.5 h-4 w-4" /> Target
                </Button>
              )}
@@ -481,17 +529,20 @@ index 643826d..9b8f8bf 100755
              <Button
                variant="outline"
                size="sm"
-@@ -235,6 +247,9 @@ export default function Home() {
+@@ -235,6 +248,12 @@ export default function Home() {
  
        {/* Konten */}
        <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-5 sm:px-4">
 +        {/* Data real-time dari Google Sheets yang terhubung */}
 +        <SpreadsheetDashboard onBukaKelola={() => setSpreadsheetOpen(true)} />
 +
++        {/* Data real-time dari aplikasi SIMPEL-S (monitoring susut PLN) */}
++        <SimpelDashboard />
++
          {!adaLaporan ? (
            /* Keadaan kosong */
            <div className="mx-auto max-w-2xl rounded-2xl border bg-white p-8 text-center shadow-sm">
-@@ -309,6 +324,12 @@ export default function Home() {
+@@ -309,6 +328,12 @@ export default function Home() {
          onOpenChange={setKinerjaOpen}
          user={{ nama: user.nama, username: user.username, role: user.role, ulp: user.ulp }}
        />
@@ -504,6 +555,332 @@ index 643826d..9b8f8bf 100755
        {adaLaporan && (
          <AsistenAi open={aiOpen} onOpenChange={setAiOpen} laporanList={laporanList} />
        )}
+diff --git a/src/components/portal/simpel-dashboard.tsx b/src/components/portal/simpel-dashboard.tsx
+new file mode 100644
+index 0000000..02b5d13
+--- /dev/null
++++ b/src/components/portal/simpel-dashboard.tsx
+@@ -0,0 +1,320 @@
++"use client";
++
++import { useCallback, useEffect, useState } from "react";
++import { Badge } from "@/components/ui/badge";
++import { Button } from "@/components/ui/button";
++import { Activity, ExternalLink, Loader2, RefreshCw } from "lucide-react";
++import { toast } from "sonner";
++
++interface BarisRekap {
++  bulan: number;
++  wilayah: string;
++  salur: number | null;
++  jual: number | null;
++  susutKwh: number | null;
++  persen: number | null;
++  persenJtm: number | null;
++  persenTrafo: number | null;
++  persenJtr: number | null;
++  persenSr: number | null;
++  persenI2r: number | null;
++}
++
++interface DataSimpel {
++  dibacaPada: string;
++  server: string;
++  unit: string | null;
++  tahun: number;
++  bulan: number;
++  namaBulan: string;
++  rekap: BarisRekap[];
++  rekapTanpaEmin: BarisRekap[];
++  neraca: {
++    wilayah: string;
++    beli: number | null;
++    jualTm: number | null;
++    jualTr: number | null;
++    pemakaianSendiri: number | null;
++    p2tl: number | null;
++  }[];
++  tren: {
++    realisasi: (number | null)[];
++    kumulatifRealisasi: (number | null)[];
++    kumulatifTarget: (number | null)[];
++  };
++  susutPerUlp: { nama: string; realisasi: number | null; target: number | null }[];
++}
++
++const NAMA_BULAN_SINGKAT = [
++  "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
++];
++
++const fmt = (n: number | null | undefined, desimal = 2) =>
++  n === null || n === undefined || !isFinite(n)
++    ? "-"
++    : new Intl.NumberFormat("id-ID", { maximumFractionDigits: desimal }).format(n);
++
++function formatWaktu(iso: string) {
++  return new Date(iso).toLocaleString("id-ID", {
++    day: "numeric",
++    month: "short",
++    year: "numeric",
++    hour: "2-digit",
++    minute: "2-digit",
++  });
++}
++
++/** Bagian dashboard: data real-time dari aplikasi SIMPEL-S (monitoring susut PLN) */
++export function SimpelDashboard() {
++  const [data, setData] = useState<DataSimpel | null>(null);
++  const [gagal, setGagal] = useState<string | null>(null);
++  const [membaca, setMembaca] = useState(true);
++
++  const baca = useCallback(async () => {
++    setMembaca(true);
++    try {
++      const res = await fetch("/api/simpel/baca");
++      const json = await res.json();
++      if (res.ok) {
++        setData(json as DataSimpel);
++        setGagal(null);
++      } else {
++        setGagal(json.error || "Gagal membaca data SIMPEL-S.");
++      }
++    } catch {
++      setGagal("Gagal membaca data SIMPEL-S (jaringan).");
++    } finally {
++      setMembaca(false);
++    }
++  }, []);
++
++  useEffect(() => {
++    baca();
++  }, [baca]);
++
++  const total = data?.rekap.find((b) => b.wilayah.toUpperCase() === "BANYUWANGI") ?? null;
++  const totalTanpaEmin =
++    data?.rekapTanpaEmin.find((b) => b.wilayah.toUpperCase() === "BANYUWANGI") ?? null;
++  const barisUlp = data?.rekap.filter((b) => b.wilayah.toUpperCase() !== "BANYUWANGI") ?? [];
++  const barisUlpTanpaEmin =
++    data?.rekapTanpaEmin.filter((b) => b.wilayah.toUpperCase() !== "BANYUWANGI") ?? [];
++
++  return (
++    <section className="mb-5">
++      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
++        <h2 className="flex items-center gap-2 text-sm font-bold text-slate-700">
++          <Activity className="h-4 w-4 text-sky-600" />
++          Data SIMPEL-S — Monitoring Susut UP3 Banyuwangi
++          <Badge
++            variant="outline"
++            className="border-sky-300 bg-sky-50 text-[10px] font-medium text-sky-700"
++          >
++            REAL-TIME dari SIMPEL-S
++          </Badge>
++        </h2>
++        <div className="flex items-center gap-1.5">
++          <Button
++            variant="outline"
++            size="sm"
++            onClick={baca}
++            disabled={membaca}
++            title="Baca ulang dari SIMPEL-S"
++          >
++            {membaca ? (
++              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
++            ) : (
++              <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
++            )}
++            Perbarui
++          </Button>
++          <a
++            href="https://194.233.74.59/auth/login"
++            target="_blank"
++            rel="noopener noreferrer"
++          >
++            <Button variant="outline" size="sm">
++              <ExternalLink className="mr-1.5 h-3.5 w-3.5" /> Buka SIMPEL-S
++            </Button>
++          </a>
++        </div>
++      </div>
++
++      {membaca && !data ? (
++        <div className="flex items-center gap-2 rounded-2xl border bg-white p-5 text-sm text-muted-foreground shadow-sm">
++          <Loader2 className="h-4 w-4 animate-spin" /> Menghubungkan ke SIMPEL-S (login &amp; membaca
++          data)...
++        </div>
++      ) : gagal && !data ? (
++        <div className="rounded-2xl border bg-white p-5 shadow-sm">
++          <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{gagal}</p>
++          <p className="mt-2 text-xs text-muted-foreground">
++            Data SIMPEL-S dibaca langsung oleh server portal. Pastikan server portal dapat
++            menjangkau https://194.233.74.59 dan env SIMPEL_USER / SIMPEL_PASSWORD sudah benar.
++          </p>
++        </div>
++      ) : data ? (
++        <div className="rounded-2xl border bg-white p-4 shadow-sm">
++          <p className="text-[11px] font-medium text-emerald-700">
++            Dibaca langsung dari SIMPEL-S: {formatWaktu(data.dibacaPada)} · periode{" "}
++            {data.namaBulan} {data.tahun}
++            {data.unit ? ` · ${data.unit}` : ""}
++          </p>
++
++          {/* Ringkasan UP3 */}
++          {total && (
++            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
++              <div className="rounded-xl bg-sky-50 p-3">
++                <p className="text-[10px] font-medium uppercase tracking-wide text-sky-600">
++                  Susut UP3 ({data.namaBulan})
++                </p>
++                <p className="text-xl font-bold tabular-nums text-sky-900">{fmt(total.persen)}%</p>
++              </div>
++              <div className="rounded-xl bg-slate-50 p-3">
++                <p className="text-[10px] font-medium uppercase tracking-wide text-slate-500">
++                  Salur
++                </p>
++                <p className="text-xl font-bold tabular-nums text-slate-800">
++                  {fmt(total.salur, 0)}
++                </p>
++                <p className="text-[10px] text-slate-400">kWh</p>
++              </div>
++              <div className="rounded-xl bg-slate-50 p-3">
++                <p className="text-[10px] font-medium uppercase tracking-wide text-slate-500">
++                  Jual
++                </p>
++                <p className="text-xl font-bold tabular-nums text-slate-800">
++                  {fmt(total.jual, 0)}
++                </p>
++                <p className="text-[10px] text-slate-400">kWh</p>
++              </div>
++              <div className="rounded-xl bg-amber-50 p-3">
++                <p className="text-[10px] font-medium uppercase tracking-wide text-amber-600">
++                  Kumulatif Realisasi
++                </p>
++                <p className="text-xl font-bold tabular-nums text-amber-900">
++                  {fmt(
++                    data.tren.kumulatifRealisasi[data.bulan - 1] ?? null
++                  )}
++                  %
++                </p>
++              </div>
++            </div>
++          )}
++
++          {/* Tabel per ULP */}
++          {barisUlp.length > 0 && (
++            <div className="mt-3 overflow-x-auto rounded-lg border">
++              <table className="w-full min-w-[640px] text-left text-xs">
++                <thead className="bg-slate-50 text-slate-500">
++                  <tr>
++                    <th className="px-3 py-2 font-medium">Wilayah</th>
++                    <th className="px-3 py-2 text-right font-medium">Salur (kWh)</th>
++                    <th className="px-3 py-2 text-right font-medium">Jual (kWh)</th>
++                    <th className="px-3 py-2 text-right font-medium">Susut (kWh)</th>
++                    <th className="px-3 py-2 text-right font-medium">Susut %</th>
++                    <th className="px-3 py-2 text-right font-medium">I2R %</th>
++                  </tr>
++                </thead>
++                <tbody>
++                  {barisUlp.map((b) => (
++                    <tr key={b.wilayah} className="border-t">
++                      <td className="px-3 py-1.5 font-medium text-slate-700">{b.wilayah}</td>
++                      <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">
++                        {fmt(b.salur)}
++                      </td>
++                      <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">
++                        {fmt(b.jual)}
++                      </td>
++                      <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">
++                        {fmt(b.susutKwh)}
++                      </td>
++                      <td
++                        className={`whitespace-nowrap px-3 py-1.5 text-right font-semibold tabular-nums ${
++                          b.persen !== null && b.persen > 9 ? "text-red-600" : "text-slate-700"
++                        }`}
++                      >
++                        {fmt(b.persen)}
++                      </td>
++                      <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums text-slate-500">
++                        {fmt(b.persenI2r)}
++                      </td>
++                    </tr>
++                  ))}
++                </tbody>
++              </table>
++            </div>
++          )}
++
++          {/* Versi tanpa EMIN (disembunyikan di lipatan) */}
++          {barisUlpTanpaEmin.length > 0 && (
++            <details className="mt-3">
++              <summary className="cursor-pointer text-[11px] font-medium text-slate-500">
++                Rekap tanpa EMIN
++                {totalTanpaEmin?.persen !== null && totalTanpaEmin?.persen !== undefined
++                  ? ` — Susut UP3 ${fmt(totalTanpaEmin.persen)}%`
++                  : ""}
++              </summary>
++              <div className="mt-2 overflow-x-auto rounded-lg border">
++                <table className="w-full min-w-[640px] text-left text-xs">
++                  <thead className="bg-slate-50 text-slate-500">
++                    <tr>
++                      <th className="px-3 py-2 font-medium">Wilayah</th>
++                      <th className="px-3 py-2 text-right font-medium">Salur (kWh)</th>
++                      <th className="px-3 py-2 text-right font-medium">Jual (kWh)</th>
++                      <th className="px-3 py-2 text-right font-medium">Susut (kWh)</th>
++                      <th className="px-3 py-2 text-right font-medium">Susut %</th>
++                      <th className="px-3 py-2 text-right font-medium">I2R %</th>
++                    </tr>
++                  </thead>
++                  <tbody>
++                    {barisUlpTanpaEmin.map((b) => (
++                      <tr key={b.wilayah} className="border-t">
++                        <td className="px-3 py-1.5 font-medium text-slate-700">{b.wilayah}</td>
++                        <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">
++                          {fmt(b.salur)}
++                        </td>
++                        <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">
++                          {fmt(b.jual)}
++                        </td>
++                        <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">
++                          {fmt(b.susutKwh)}
++                        </td>
++                        <td className="whitespace-nowrap px-3 py-1.5 text-right font-semibold tabular-nums text-slate-700">
++                          {fmt(b.persen)}
++                        </td>
++                        <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums text-slate-500">
++                          {fmt(b.persenI2r)}
++                        </td>
++                      </tr>
++                    ))}
++                  </tbody>
++                </table>
++              </div>
++            </details>
++          )}
++
++          {/* Tren susut bulanan */}
++          {data.tren.realisasi.some((n) => n !== null && n > 0) && (
++            <details className="mt-3">
++              <summary className="cursor-pointer text-[11px] font-medium text-slate-500">
++                Tren susut % bulanan {data.tahun} (dari SIMPEL-S)
++              </summary>
++              <div className="mt-2 flex flex-wrap gap-1.5">
++                {data.tren.realisasi.map((n, i) =>
++                  n !== null && n > 0 ? (
++                    <span
++                      key={i}
++                      className="rounded-md border bg-slate-50 px-2 py-1 text-[11px] tabular-nums text-slate-700"
++                    >
++                      {NAMA_BULAN_SINGKAT[i]} <span className="font-semibold">{fmt(n)}</span>%
++                    </span>
++                  ) : null
++                )}
++              </div>
++            </details>
++          )}
++        </div>
++      ) : null}
++    </section>
++  );
++}
 diff --git a/src/components/portal/spreadsheet-dashboard.tsx b/src/components/portal/spreadsheet-dashboard.tsx
 new file mode 100755
 index 0000000..8d860cd
@@ -1450,4 +1827,443 @@ index 0000000..5673fb1
 +  if (blok.length === 0) return "";
 +  const catatan = gagal.length > 0 ? `\n(Catatan: ${gagal.length} spreadsheet lain tidak dapat dibaca otomatis.)` : "";
 +  return blok.join("\n\n") + catatan;
++}
+diff --git a/src/lib/simpel-server.ts b/src/lib/simpel-server.ts
+new file mode 100644
+index 0000000..c2b44bb
+--- /dev/null
++++ b/src/lib/simpel-server.ts
+@@ -0,0 +1,433 @@
++// Klien server untuk SIMPEL-S (https://194.233.74.59) — aplikasi monitoring
++// susut & energi listrik UP3 Banyuwangi. Portal ini masuk sebagai pengguna
++// (user/password disimpan di env: SIMPEL_USER & SIMPEL_PASSWORD), mengambil
++// JWT token (berlaku ±24 jam, di-cache ±23 jam), lalu membaca data real-time:
++//   /api/trend        : tren susut % per bulan (target vs realisasi + kumulatif)
++//   /api/map-susut    : susut % per ULP (setahun terakhir)
++//   /api/rekap        : rekap per wilayah per bulan (salur, jual, susut kWh/%)
++//   /api/neraca       : neraca energi per wilayah (beli, jual TT/TM/TR, P2TL)
++// Semua angka dari SIMPEL-S berformat Indonesia ("35.304.293,54") dan diubah
++// ke number di sini. Cache data 5 menit supaya dashboard/AI tidak menghajar
++// server; kegagalan jaringan TIDAK pernah melempar error ke pemanggil.
++import * as https from "node:https";
++
++const SIMPEL_URL = (process.env.SIMPEL_URL || "https://194.233.74.59").replace(/\/+$/, "");
++const SIMPEL_USER = process.env.SIMPEL_USER || "Banyuwangi";
++const SIMPEL_PASSWORD = process.env.SIMPEL_PASSWORD || "pln";
++const BATAS_WAKTU_MS = 20_000;
++const UMUR_TOKEN_MS = 23 * 60 * 60 * 1000; // token SIMPEL berlaku 24 jam
++const TTL_DATA_MS = 5 * 60 * 1000;
++
++// Sertifikat host IP bukan milik domain publik — tidak divalidasi (data read-only).
++const AGENT = new https.Agent({ rejectUnauthorized: false });
++
++interface SesiToken {
++  token: string;
++  pada: number;
++}
++
++let sesi: SesiToken | null = null;
++const cacheData = new Map<string, { pada: number; data: unknown }>();
++
++const NAMA_BULAN = [
++  "Januari", "Februari", "Maret", "April", "Mei", "Juni",
++  "Juli", "Agustus", "September", "Oktober", "November", "Desember",
++];
++
++const f = (n: number) => n.toLocaleString("id-ID", { maximumFractionDigits: 2 });
++
++/** Ubah teks angka format Indonesia "35.304.293,54" menjadi number (null bila bukan angka). */
++export function angkaId(v: unknown): number | null {
++  if (typeof v === "number") return isFinite(v) ? v : null;
++  if (typeof v !== "string") return null;
++  const t = v.trim();
++  if (!t) return null;
++  const negatif = t.trimStart().startsWith("-");
++  const murni = t.replace(/-/g, "").trim();
++  if (!/^[0-9.,]+$/.test(murni)) return null;
++  // Format id-ID: koma = desimal, titik = ribuan.
++  const normal = murni.includes(",")
++    ? murni.replace(/\./g, "").replace(",", ".")
++    : murni.replace(/\./g, "");
++  const n = Number(normal);
++  if (!isFinite(n)) return null;
++  return negatif ? -n : n;
++}
++
++function permintaan(
++  jalur: string,
++  opsi: { metode?: string; body?: string; token?: string | null } = {}
++): Promise<{ status: number; teks: string }> {
++  return new Promise((selesai, gagal) => {
++    const url = new URL(SIMPEL_URL + jalur);
++    const req = https.request(
++      {
++        hostname: url.hostname,
++        port: Number(url.port) || 443,
++        path: url.pathname + url.search,
++        method: opsi.metode ?? "GET",
++        agent: AGENT,
++        timeout: BATAS_WAKTU_MS,
++        headers: {
++          Accept: "application/json",
++          "X-Requested-With": "XMLHttpRequest",
++          ...(opsi.body
++            ? { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(opsi.body) }
++            : {}),
++          ...(opsi.token ? { Authorization: `Bearer ${opsi.token}` } : {}),
++        },
++      },
++      (res) => {
++        const potongan: Buffer[] = [];
++        let ukuran = 0;
++        res.on("data", (c: Buffer) => {
++          ukuran += c.length;
++          if (ukuran > 10 * 1024 * 1024) {
++            req.destroy();
++            gagal(new Error("Respons SIMPEL-S terlalu besar"));
++            return;
++          }
++          potongan.push(c);
++        });
++        res.on("end", () =>
++          selesai({ status: res.statusCode ?? 0, teks: Buffer.concat(potongan).toString("utf8") })
++        );
++      }
++    );
++    req.on("timeout", () => req.destroy(new Error("Waktu tunggu SIMPEL-S habis")));
++    req.on("error", gagal);
++    if (opsi.body) req.write(opsi.body);
++    req.end();
++  });
++}
++
++/** Login ke SIMPEL-S dan kembalikan JWT (cache ±23 jam). null bila gagal. */
++async function masuk(paksaBaru = false): Promise<string | null> {
++  if (!paksaBaru && sesi && Date.now() - sesi.pada < UMUR_TOKEN_MS) return sesi.token;
++  try {
++    const { status, teks } = await permintaan("/api/auth/login", {
++      metode: "POST",
++      body: JSON.stringify({ email: SIMPEL_USER, password: SIMPEL_PASSWORD }),
++    });
++    if (status !== 200) return null;
++    const json = JSON.parse(teks) as { data?: { token?: unknown } };
++    const token = json?.data?.token;
++    if (typeof token === "string" && token.length > 20) {
++      sesi = { token, pada: Date.now() };
++      return token;
++    }
++    return null;
++  } catch {
++    return null;
++  }
++}
++
++/** GET endpoint SIMPEL-S dengan Bearer token; auto re-login sekali bila 401.
++ *  Hasil di-cache 5 menit. Kembalikan isi `data` atau null bila gagal. */
++async function ambil(
++  jalur: string,
++  params: Record<string, string | number> = {}
++): Promise<unknown> {
++  const qs = new URLSearchParams(
++    Object.entries(params).map(([k, v]) => [k, String(v)])
++  ).toString();
++  const jalurPenuh = qs ? `${jalur}?${qs}` : jalur;
++  const hit = cacheData.get(jalurPenuh);
++  if (hit && Date.now() - hit.pada < TTL_DATA_MS) return hit.data;
++
++  let token = await masuk();
++  if (!token) return null;
++
++  for (let coba = 0; coba < 2; coba++) {
++    try {
++      const { status, teks } = await permintaan(jalurPenuh, { token });
++      if (status === 401) {
++        sesi = null;
++        token = await masuk(true);
++        if (!token) return null;
++        continue;
++      }
++      if (status !== 200) return null;
++      const json = JSON.parse(teks) as Record<string, unknown>;
++      // Sebagian besar endpoint membungkus isi di kunci `data`, tetapi /api/trend
++      // mengembalikan objek mentah ({bulan, kumulatif}). Terima kedua bentuk.
++      const data = Object.prototype.hasOwnProperty.call(json, "data") ? json.data : json;
++      if (data === null || data === undefined) return null;
++      cacheData.set(jalurPenuh, { pada: Date.now(), data });
++      if (cacheData.size > 40) {
++        const tertua = [...cacheData.entries()].sort((a, b) => a[1].pada - b[1].pada)[0];
++        if (tertua) cacheData.delete(tertua[0]);
++      }
++      return data;
++    } catch {
++      return null;
++    }
++  }
++  return null;
++}
++
++// ---------- Bentuk data mentah dari SIMPEL-S ----------
++
++interface BarisRekapMentah {
++  bulan: string;
++  wilayah: string;
++  penerimaan?: string;
++  penjualan_total?: string;
++  pemakaian_sendiri_gi?: string;
++  susut_kwh?: Record<string, string>;
++  susut_persen?: Record<string, string>;
++}
++
++interface BarisNeracaMentah {
++  tahun?: string;
++  bulan?: string;
++  wilayah?: string;
++  kwh_beli?: string;
++  jual_tt?: string;
++  jual_tm?: string;
++  jual_tr?: string;
++  kirim_unit?: string;
++  pemakaian_sendiri?: string;
++  p2tl?: string;
++}
++
++interface TrenMentah {
++  bulan?: { data?: { target?: string[]; realisasi?: string[] } };
++  kumulatif?: { data?: { target?: string[]; realisasi?: string[] } };
++}
++
++// ---------- Bentuk data rapi untuk dashboard & AI ----------
++
++export interface BarisRekap {
++  bulan: number;
++  wilayah: string;
++  salur: number | null;
++  jual: number | null;
++  susutKwh: number | null;
++  susutJtm: number | null;
++  susutTrafo: number | null;
++  susutJtr: number | null;
++  susutSr: number | null;
++  susutI2r: number | null;
++  susutNonI2r: number | null;
++  persen: number | null;
++  persenJtm: number | null;
++  persenTrafo: number | null;
++  persenJtr: number | null;
++  persenSr: number | null;
++  persenI2r: number | null;
++  persenNonI2r: number | null;
++}
++
++export interface BarisNeraca {
++  wilayah: string;
++  beli: number | null;
++  jualTt: number | null;
++  jualTm: number | null;
++  jualTr: number | null;
++  pemakaianSendiri: number | null;
++  p2tl: number | null;
++}
++
++export interface RingkasanSimpel {
++  dibacaPada: string;
++  server: string;
++  unit: string | null;
++  tahun: number;
++  bulan: number;
++  namaBulan: string;
++  rekap: BarisRekap[];
++  rekapTanpaEmin: BarisRekap[];
++  neraca: BarisNeraca[];
++  tren: {
++    target: (number | null)[];
++    realisasi: (number | null)[];
++    kumulatifTarget: (number | null)[];
++    kumulatifRealisasi: (number | null)[];
++  };
++  susutPerUlp: { nama: string; realisasi: number | null; target: number | null }[];
++}
++
++function rapiRekap(mentah: BarisRekapMentah): BarisRekap {
++  const k = mentah.susut_kwh ?? {};
++  const p = mentah.susut_persen ?? {};
++  return {
++    bulan: Number(mentah.bulan) || 0,
++    wilayah: String(mentah.wilayah ?? "-"),
++    salur: angkaId(mentah.penerimaan),
++    jual: angkaId(mentah.penjualan_total),
++    susutKwh: angkaId(k.total),
++    susutJtm: angkaId(k.jtm),
++    susutTrafo: angkaId(k.trafo),
++    susutJtr: angkaId(k.jtr),
++    susutSr: angkaId(k.sr),
++    susutI2r: angkaId(k.susut_i2r_kwh),
++    susutNonI2r: angkaId(k.susut_non_i2r_kwh),
++    persen: angkaId(p.total),
++    persenJtm: angkaId(p.jtm),
++    persenTrafo: angkaId(p.trafo),
++    persenJtr: angkaId(p.jtr),
++    persenSr: angkaId(p.sr),
++    persenI2r: angkaId(p.susut_i2r_persen),
++    persenNonI2r: angkaId(p.susut_non_i2r_persen),
++  };
++}
++
++function rapiNeraca(mentah: BarisNeracaMentah): BarisNeraca {
++  return {
++    wilayah: String(mentah.wilayah ?? "-"),
++    beli: angkaId(mentah.kwh_beli),
++    jualTt: angkaId(mentah.jual_tt),
++    jualTm: angkaId(mentah.jual_tm),
++    jualTr: angkaId(mentah.jual_tr),
++    pemakaianSendiri: angkaId(mentah.pemakaian_sendiri),
++    p2tl: angkaId(mentah.p2tl),
++  };
++}
++
++/** Susun ringkasan lengkap SIMPEL-S untuk dashboard. null bila server tak terjangkau. */
++export async function ringkasanSimpel(): Promise<RingkasanSimpel | null> {
++  const tahunKini = new Date().getFullYear();
++
++  // Cari tahun & bulan terakhir yang sudah ada datanya lewat tren (1 panggilan).
++  let tahun = tahunKini;
++  let tren = (await ambil("/api/trend", { year: tahun })) as TrenMentah | null;
++  if (!tren?.bulan?.data?.realisasi) {
++    tahun = tahunKini - 1;
++    tren = (await ambil("/api/trend", { year: tahun })) as TrenMentah | null;
++    if (!tren?.bulan?.data?.realisasi) return null;
++  }
++
++  const real = tren.bulan?.data?.realisasi ?? [];
++  let bulan = 0;
++  for (let i = real.length - 1; i >= 0; i--) {
++    const n = angkaId(real[i]);
++    if (n !== null && n > 0) {
++      bulan = i + 1;
++      break;
++    }
++  }
++  if (bulan === 0) bulan = Math.min(new Date().getMonth() + 1, 12);
++
++  const [rekapData, neracaData, mapSusut] = await Promise.all([
++    ambil("/api/rekap", { year: tahun, type: "realisasi", month: bulan }) as Promise<
++      { dengan_emin?: BarisRekapMentah[]; tanpa_emin?: BarisRekapMentah[] } | null
++    >,
++    ambil("/api/neraca", { year: tahun, month: bulan }) as Promise<BarisNeracaMentah[] | null>,
++    ambil("/api/map-susut", { year: tahun }) as Promise<
++      { name?: string; realisasi?: number; target?: number }[] | null
++    >,
++  ]);
++
++  const cocokBulan = (b: BarisRekapMentah) =>
++    b && b.wilayah && String(b.bulan) === String(bulan);
++
++  // SIMPEL-S menyediakan dua versi rekap: dengan EMIN dan tanpa EMIN.
++  // Tidak digabung — keduanya dipakai terpisah di dashboard & konteks AI.
++  const rekap = (Array.isArray(rekapData?.dengan_emin) ? rekapData.dengan_emin : [])
++    .filter(cocokBulan)
++    .map(rapiRekap);
++  const rekapTanpaEmin = (Array.isArray(rekapData?.tanpa_emin) ? rekapData.tanpa_emin : [])
++    .filter(cocokBulan)
++    .map(rapiRekap);
++  const neraca = (Array.isArray(neracaData) ? neracaData : []).map(rapiNeraca);
++
++  const susutPerUlp = (Array.isArray(mapSusut) ? mapSusut : [])
++    .filter((m) => m && m.name)
++    .map((m) => ({
++      nama: String(m.name),
++      realisasi: typeof m.realisasi === "number" ? m.realisasi : angkaId(m.realisasi),
++      target: typeof m.target === "number" ? m.target : angkaId(m.target),
++    }));
++
++  const trenPakai: TrenMentah = tren ?? {};
++  const baca = trenPakai.bulan?.data ?? {};
++  const kum = trenPakai.kumulatif?.data ?? {};
++
++  return {
++    dibacaPada: new Date().toISOString(),
++    server: SIMPEL_URL,
++    unit: "UP3 BANYUWANGI",
++    tahun,
++    bulan,
++    namaBulan: NAMA_BULAN[bulan - 1] ?? "-",
++    rekap,
++    rekapTanpaEmin,
++    neraca,
++    tren: {
++      target: (baca.target ?? []).map(angkaId),
++      realisasi: (baca.realisasi ?? []).map(angkaId),
++      kumulatifTarget: (kum.target ?? []).map(angkaId),
++      kumulatifRealisasi: (kum.realisasi ?? []).map(angkaId),
++    },
++    susutPerUlp,
++  };
++}
++
++/** Blok konteks teks SIMPEL-S untuk prompt Asisten AI ("" bila gagal — aman). */
++export async function konteksSimpel(): Promise<string> {
++  const r = await ringkasanSimpel();
++  if (!r) return "";
++  if (r.rekap.length === 0 && r.rekapTanpaEmin.length === 0) return "";
++
++  const baris: string[] = [];
++  baris.push(
++    `SIMPEL-S (aplikasi monitoring susut PLN, ${r.server}) — dibaca REAL-TIME, periode ${r.namaBulan} ${r.tahun}:`
++  );
++
++  const tulisRekap = (label: string, daftar: BarisRekap[]) => {
++    if (daftar.length === 0) return;
++    baris.push(`[${label}]`);
++    for (const b of daftar) {
++      const potongan = [
++        b.salur !== null ? `Salur ${f(b.salur)} kWh` : null,
++        b.jual !== null ? `Jual ${f(b.jual)} kWh` : null,
++        b.persen !== null ? `Susut ${f(b.persen)}%` : null,
++        b.susutKwh !== null ? `(${f(b.susutKwh)} kWh)` : null,
++        b.persenJtm !== null ? `JTM ${f(b.persenJtm)}%` : null,
++        b.persenTrafo !== null ? `Trafo ${f(b.persenTrafo)}%` : null,
++        b.persenJtr !== null ? `JTR ${f(b.persenJtr)}%` : null,
++        b.persenSr !== null ? `SR ${f(b.persenSr)}%` : null,
++        b.persenI2r !== null ? `I2R ${f(b.persenI2r)}%` : null,
++      ].filter(Boolean);
++      baris.push(`  ${b.wilayah}: ${potongan.join(" | ")}`);
++    }
++  };
++
++  tulisRekap("REKAP SUSUT PER WILAYAH — DENGAN EMIN", r.rekap);
++  tulisRekap("REKAP SUSUT PER WILAYAH — TANPA EMIN", r.rekapTanpaEmin);
++  if (r.neraca.length > 0) {
++    baris.push("[NERACA ENERGI PER WILAYAH]");
++    for (const b of r.neraca) {
++      const potongan = [
++        b.beli !== null ? `Beli ${f(b.beli)}` : null,
++        b.jualTm !== null ? `Jual TM ${f(b.jualTm)}` : null,
++        b.jualTr !== null ? `Jual TR ${f(b.jualTr)}` : null,
++        b.pemakaianSendiri !== null ? `Pemakaian sendiri ${f(b.pemakaianSendiri)}` : null,
++        b.p2tl !== null ? `P2TL ${f(b.p2tl)}` : null,
++      ].filter(Boolean);
++      baris.push(`  ${b.wilayah}: ${potongan.join(" | ")} (kWh)`);
++    }
++  }
++  if (r.tren.realisasi.some((n) => n !== null && n > 0)) {
++    const chip = r.tren.realisasi
++      .map((n, i) => (n !== null && n > 0 ? `${NAMA_BULAN[i].slice(0, 3)} ${f(n)}` : null))
++      .filter(Boolean)
++      .join(" | ");
++    if (chip) baris.push(`[TREN SUSUT % BULANAN ${r.tahun} (Realisasi)] ${chip}`);
++    const kumR = r.tren.kumulatifRealisasi[r.bulan - 1];
++    const kumT = r.tren.kumulatifTarget[r.bulan - 1];
++    if (kumR !== null && kumR !== undefined && kumR > 0) {
++      baris.push(
++        `[KUMULATIF s.d. ${r.namaBulan}] Realisasi ${f(kumR)}%${kumT !== null && kumT !== undefined ? ` vs Target ${f(kumT)}%` : ""}`
++      );
++    }
++  }
++  if (r.susutPerUlp.length > 0) {
++    const chip = r.susutPerUlp
++      .map((u) => `${u.nama} ${u.realisasi !== null ? f(u.realisasi) : "-"}%`)
++      .join(" | ");
++    baris.push(`[SUSUT PER ULP (setahun, map)] ${chip}`);
++  }
++  return baris.join("\n");
 +}

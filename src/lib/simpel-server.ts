@@ -285,20 +285,33 @@ function rapiNeraca(mentah: BarisNeracaMentah): BarisNeraca {
   };
 }
 
-/** Susun ringkasan lengkap SIMPEL-S untuk dashboard. null bila server tak terjangkau. */
-export async function ringkasanSimpel(): Promise<RingkasanSimpel | null> {
+/** Susun ringkasan lengkap SIMPEL-S untuk dashboard.
+ *  opsi.bulan & opsi.tahun: periode yang dipilih pengguna (1-12 & tahun).
+ *  Bila tidak diberikan, dipakai bulan terakhir yang sudah ada datanya.
+ *  null bila server tak terjangkau. */
+export async function ringkasanSimpel(
+  opsi?: { bulan?: number; tahun?: number }
+): Promise<RingkasanSimpel | null> {
   const tahunKini = new Date().getFullYear();
+  const bulanPilihan =
+    opsi?.bulan !== undefined && Number.isInteger(opsi.bulan) && opsi.bulan >= 1 && opsi.bulan <= 12
+      ? opsi.bulan
+      : null;
+  const tahunPilihan =
+    opsi?.tahun !== undefined && Number.isInteger(opsi.tahun) && opsi.tahun >= 2000 && opsi.tahun <= 2100
+      ? opsi.tahun
+      : null;
 
   // Cari tahun & bulan terakhir yang sudah ada datanya lewat tren (1 panggilan).
-  let tahun = tahunKini;
+  let tahun = tahunPilihan ?? tahunKini;
   let tren = (await ambil("/api/trend", { year: tahun })) as TrenMentah | null;
-  if (!tren?.bulan?.data?.realisasi) {
+  if (!tren?.bulan?.data?.realisasi && tahunPilihan === null) {
     tahun = tahunKini - 1;
     tren = (await ambil("/api/trend", { year: tahun })) as TrenMentah | null;
     if (!tren?.bulan?.data?.realisasi) return null;
   }
 
-  const real = tren.bulan?.data?.realisasi ?? [];
+  const real = tren?.bulan?.data?.realisasi ?? [];
   let bulan = 0;
   for (let i = real.length - 1; i >= 0; i--) {
     const n = angkaId(real[i]);
@@ -307,7 +320,12 @@ export async function ringkasanSimpel(): Promise<RingkasanSimpel | null> {
       break;
     }
   }
-  if (bulan === 0) bulan = Math.min(new Date().getMonth() + 1, 12);
+  if (bulanPilihan !== null) {
+    // Periode terpilih pengguna selalu menang (rekap boleh kosong bila memang belum ada data)
+    bulan = bulanPilihan;
+  } else if (bulan === 0) {
+    bulan = Math.min(new Date().getMonth() + 1, 12);
+  }
 
   const [rekapData, neracaData, mapSusut] = await Promise.all([
     ambil("/api/rekap", { year: tahun, type: "realisasi", month: bulan }) as Promise<
