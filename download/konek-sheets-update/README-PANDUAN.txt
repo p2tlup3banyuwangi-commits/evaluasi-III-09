@@ -25,7 +25,7 @@ supabase/tambah-tabel-spreadsheet.sql        -> DDL tabel SpreadsheetLink (idemp
 LANGKAH AKTIVASI (pilih Opsi A ATAU B)
 --------------------------------------
 OPSI A - salin file (paling simpel):
-  1. Salin 6 file dari folder src/ dan prisma/ ke proyek lokal Anda,
+  1. Salin 8 file dari folder src/ dan prisma/ ke proyek lokal Anda,
      timpa file lama untuk page.tsx dan schema.prisma.
   2. Pastikan struktur folder sama persis.
 
@@ -58,6 +58,13 @@ FITUR BACA REAL-TIME (baru)
    diubah, klik perbarui -> angka di dashboard langsung ikut terbaru.
 2) DI DIALOG KONEK SHEETS: pembacaan otomatis maks 5 tautan + pratinjau
    isi sheet pertama.
+3) DI ASISTEN AI: setiap pertanyaan chat sekarang menyertakan data
+   real-time dari maks 3 spreadsheet terbaru sebagai acuan jawaban
+   (susut, GAP & potensi, target, jual-salur, EWS, dll.). Bila jawaban
+   berasal dari spreadsheet, AI menyebut sumbernya. Data di-cache 5
+   menit di server supaya chat beruntun tetap cepat; tekan ulang akan
+   membaca versi terbaru setelah cache berlalu. Kalau semua spreadsheet
+   gagal dibaca, AI tetap menjawab dari database laporan seperti biasa.
 Syarat: sheet dibagikan "Anyone with the link: Viewer".
 
 CARA VERIFIKASI
