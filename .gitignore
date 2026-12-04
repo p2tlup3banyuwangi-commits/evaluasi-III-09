@@ -65,3 +65,7 @@ server.log
 /agent-ctx/
 .zscripts/
 Caddyfile
+# file lokal sandbox (tidak untuk repo)
+.local-pg/
+tool-results/
+.agent-browser/
