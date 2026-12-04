@@ -148,15 +148,17 @@ export function SimpelDashboard({ bulan, tahun }: { bulan: number; tahun: number
 
       {membaca && !data ? (
         <div className="flex items-center gap-2 rounded-2xl border bg-white p-5 text-sm text-muted-foreground shadow-sm">
-          <Loader2 className="h-4 w-4 animate-spin" /> Menghubungkan ke SIMPEL-S (login &amp; membaca
-          data)...
+          <Loader2 className="h-4 w-4 animate-spin" /> Menghubungkan ke SIMPEL-S — login dulu,
+          lalu membaca data periode terpilih...
         </div>
       ) : gagal && !data ? (
         <div className="rounded-2xl border bg-white p-5 shadow-sm">
           <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{gagal}</p>
           <p className="mt-2 text-xs text-muted-foreground">
-            Data SIMPEL-S dibaca langsung oleh server portal. Pastikan server portal dapat
-            menjangkau https://194.233.74.59 dan env SIMPEL_USER / SIMPEL_PASSWORD sudah benar.
+            Server portal selalu LOGIN dulu ke SIMPEL-S sebelum setiap singkron (login ulang
+            otomatis bila sesi gugur) dan memilih periode sesuai pilihan evaluasi mendetail di
+            situs SIMPEL-S. Pastikan server portal dapat menjangkau https://194.233.74.59 dan env
+            SIMPEL_USER / SIMPEL_PASSWORD sudah benar.
           </p>
         </div>
       ) : data ? (

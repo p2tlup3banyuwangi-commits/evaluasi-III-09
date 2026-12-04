@@ -303,12 +303,6 @@ export default function Home() {
           sumber={["AP2T", "Google Sheets", "SIMPEL-S"]}
         />
 
-        {/* Data real-time dari Google Sheets yang terhubung — ikut periode terpilih */}
-        <SpreadsheetDashboard bulan={bulan} tahun={tahun} onBukaKelola={() => setSpreadsheetOpen(true)} />
-
-        {/* Data real-time dari aplikasi SIMPEL-S (monitoring susut PLN) — ikut periode terpilih */}
-        <SimpelDashboard bulan={bulan} tahun={tahun} />
-
         {!adaLaporan ? (
           /* Keadaan kosong */
           <div className="mx-auto max-w-2xl rounded-2xl border bg-white p-8 text-center shadow-sm">
@@ -356,6 +350,14 @@ export default function Home() {
             onBukaAsistenAi={() => setAiOpen(true)}
           />
         )}
+
+        {/* Data real-time dari Google Sheets yang terhubung — ikut periode terpilih.
+            Diletakkan PALING BAWAH (di bawah dashboard AP2T) sesuai susunan yang diminta. */}
+        <SpreadsheetDashboard bulan={bulan} tahun={tahun} onBukaKelola={() => setSpreadsheetOpen(true)} />
+
+        {/* Data real-time dari aplikasi SIMPEL-S (monitoring susut PLN) — ikut periode terpilih.
+            Singkron selalu LOGIN dulu ke SIMPEL-S lalu memilih periode evaluasi mendetail. */}
+        <SimpelDashboard bulan={bulan} tahun={tahun} />
       </main>
 
       {/* Footer */}

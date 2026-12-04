@@ -1,11 +1,22 @@
 // Klien server untuk SIMPEL-S (https://194.233.74.59) — aplikasi monitoring
 // susut & energi listrik UP3 Banyuwangi. Portal ini masuk sebagai pengguna
-// (user/password disimpan di env: SIMPEL_USER & SIMPEL_PASSWORD), mengambil
-// JWT token (berlaku ±24 jam, di-cache ±23 jam), lalu membaca data real-time:
-//   /api/trend        : tren susut % per bulan (target vs realisasi + kumulatif)
-//   /api/map-susut    : susut % per ULP (setahun terakhir)
-//   /api/rekap        : rekap per wilayah per bulan (salur, jual, susut kWh/%)
-//   /api/neraca       : neraca energi per wilayah (beli, jual TT/TM/TR, P2TL)
+// (user/password disimpan di env: SIMPEL_USER & SIMPEL_PASSWORD).
+//
+// URUTAN SINGKRON (wajib, sesuai alur situs SIMPEL-S):
+//   1. LOGIN DULU  — setiap singkron dimulai dengan login ke /api/auth/login
+//      untuk memastikan token masih sah. Sesi SIMPEL-S bisa tergugurkan kapan
+//      saja (satu sesi aktif per pengguna — mis. pengguna ikut login di situs),
+//      jadi token lama TIDAK dipercaya lebih dari 60 detik.
+//   2. PILIH PERIODE SECARA MENDERTAIL — pembacaan data mengirim parameter
+//      periode persis seperti bilah filter "evaluasi mendetail" di situs
+//      SIMPEL-S (halaman Rekap/Trend/Neraca): month dua digit "01".."12",
+//      month_start/month_end, year_start/year_end, type=realisasi,
+//      organization_id unit, dan pilihan emin (Tanpa/Dengan Emin — portal
+//      membaca keduanya). Endpoint yang dibaca:
+//        /api/trend        : tren susut % per bulan (target vs realisasi + kumulatif)
+//        /api/map-susut    : susut % per ULP
+//        /api/rekap        : rekap per wilayah per bulan (salur, jual, susut kWh/%)
+//        /api/neraca       : neraca energi per wilayah (beli, jual TT/TM/TR, P2TL)
 // Semua angka dari SIMPEL-S berformat Indonesia ("35.304.293,54") dan diubah
 // ke number di sini. Cache data 5 menit supaya dashboard/AI tidak menghajar
 // server; kegagalan jaringan TIDAK pernah melempar error ke pemanggil.
@@ -15,8 +26,14 @@ const SIMPEL_URL = (process.env.SIMPEL_URL || "https://194.233.74.59").replace(/
 const SIMPEL_USER = process.env.SIMPEL_USER || "Banyuwangi";
 const SIMPEL_PASSWORD = process.env.SIMPEL_PASSWORD || "pln";
 const BATAS_WAKTU_MS = 20_000;
-const UMUR_TOKEN_MS = 23 * 60 * 60 * 1000; // token SIMPEL berlaku 24 jam
+const UMUR_TOKEN_MS = 23 * 60 * 60 * 1000; // token SIMPEL berlaku 24 jam (teori)
 const TTL_DATA_MS = 5 * 60 * 1000;
+// Sesi tunggal per pengguna di SIMPEL-S: token lama bisa tak sah kapan saja.
+// Token dianggap layak pakai paling lama 60 detik; selebihnya login ulang.
+const UMUR_TOKEN_DIPERCAYA_MS = 60_000;
+// organization_id unit dari respons login (UP3 Banyuwangi = 9) — ikut dikirim
+// seperti bilah filter situs SIMPEL-S.
+const ORGANIZATION_ID_DEFAULT = 9;
 
 // Sertifikat host IP bukan milik domain publik — tidak divalidasi (data read-only).
 const AGENT = new https.Agent({ rejectUnauthorized: false });
@@ -101,7 +118,8 @@ function permintaan(
   });
 }
 
-/** Login ke SIMPEL-S dan kembalikan JWT (cache ±23 jam). null bila gagal. */
+/** Login ke SIMPEL-S dan kembalikan JWT. Sesi di-cache (±23 jam) tetapi
+ *  `paksaBaru` melewati cache — dipakai sebelum setiap singkron. */
 async function masuk(paksaBaru = false): Promise<string | null> {
   if (!paksaBaru && sesi && Date.now() - sesi.pada < UMUR_TOKEN_MS) return sesi.token;
   try {
@@ -110,16 +128,60 @@ async function masuk(paksaBaru = false): Promise<string | null> {
       body: JSON.stringify({ email: SIMPEL_USER, password: SIMPEL_PASSWORD }),
     });
     if (status !== 200) return null;
-    const json = JSON.parse(teks) as { data?: { token?: unknown } };
+    const json = JSON.parse(teks) as {
+      data?: { token?: unknown; user?: { organization_id?: unknown } };
+    };
     const token = json?.data?.token;
     if (typeof token === "string" && token.length > 20) {
       sesi = { token, pada: Date.now() };
+      const oid = json?.data?.user?.organization_id;
+      if (typeof oid === "number" && oid > 0) orgId = oid;
       return token;
     }
     return null;
   } catch {
     return null;
   }
+}
+
+let orgId: number | null = ORGANIZATION_ID_DEFAULT;
+
+/** Pastikan ada sesi login yang SAH sebelum singkron:
+ *  token dipercaya maksimal 60 detik; selain itu selalu login ulang dulu. */
+async function pastikanLogin(): Promise<string | null> {
+  if (sesi && Date.now() - sesi.pada < UMUR_TOKEN_DIPERCAYA_MS) return sesi.token;
+  return masuk(true);
+}
+
+/** Parameter periode LENGKAP persis seperti yang dikirim situs SIMPEL-S
+ *  dari bilah filter "evaluasi mendetail" (halaman Rekap/Trend/Neraca):
+ *  - month dua digit "01".."12" (format pilihan Bulan di situs)
+ *  - month_start/month_end & year_start/year_end (rentang Kumulatif/TW)
+ *  - type & type2 = realisasi, pilihan Tipe di situs (Realisasi/Target)
+ *  - organization_id unit (UP3 Banyuwangi)
+ *  - emin=false; portal membaca versi Dengan Emin DAN Tanpa Emin sekaligus. */
+function paramPeriodeSitus(tahun: number, bulan: number): Record<string, string> {
+  const mm = String(Math.min(Math.max(bulan, 1), 12)).padStart(2, "0");
+  const t = String(tahun);
+  const p: Record<string, string> = {
+    type: "realisasi",
+    month: mm,
+    month_start: "1",
+    month_end: "1",
+    year: t,
+    year_start: t,
+    year_end: t,
+    type2: "realisasi",
+    month2: "1",
+    month_start2: "1",
+    month_end2: "1",
+    year2: t,
+    year_start2: t,
+    year_end2: t,
+    organization_id: String(orgId ?? ORGANIZATION_ID_DEFAULT),
+    emin: "false",
+  };
+  return p;
 }
 
 /** GET endpoint SIMPEL-S dengan Bearer token; auto re-login sekali bila 401.
@@ -302,12 +364,18 @@ export async function ringkasanSimpel(
       ? opsi.tahun
       : null;
 
+  // 1) LOGIN DULU sebelum singkron — wajib, sesi SIMPEL-S mudah tergugurkan.
+  await pastikanLogin();
+
+  // 2) Baca data dengan parameter periode seperti pilihan evaluasi mendetail di situs.
+  const bulanParam = bulanPilihan ?? new Date().getMonth() + 1;
+
   // Cari tahun & bulan terakhir yang sudah ada datanya lewat tren (1 panggilan).
   let tahun = tahunPilihan ?? tahunKini;
-  let tren = (await ambil("/api/trend", { year: tahun })) as TrenMentah | null;
+  let tren = (await ambil("/api/trend", paramPeriodeSitus(tahun, bulanParam))) as TrenMentah | null;
   if (!tren?.bulan?.data?.realisasi && tahunPilihan === null) {
     tahun = tahunKini - 1;
-    tren = (await ambil("/api/trend", { year: tahun })) as TrenMentah | null;
+    tren = (await ambil("/api/trend", paramPeriodeSitus(tahun, bulanParam))) as TrenMentah | null;
     if (!tren?.bulan?.data?.realisasi) return null;
   }
 
@@ -328,11 +396,11 @@ export async function ringkasanSimpel(
   }
 
   const [rekapData, neracaData, mapSusut] = await Promise.all([
-    ambil("/api/rekap", { year: tahun, type: "realisasi", month: bulan }) as Promise<
+    ambil("/api/rekap", paramPeriodeSitus(tahun, bulan)) as Promise<
       { dengan_emin?: BarisRekapMentah[]; tanpa_emin?: BarisRekapMentah[] } | null
     >,
-    ambil("/api/neraca", { year: tahun, month: bulan }) as Promise<BarisNeracaMentah[] | null>,
-    ambil("/api/map-susut", { year: tahun }) as Promise<
+    ambil("/api/neraca", paramPeriodeSitus(tahun, bulan)) as Promise<BarisNeracaMentah[] | null>,
+    ambil("/api/map-susut", paramPeriodeSitus(tahun, bulan)) as Promise<
       { name?: string; realisasi?: number; target?: number }[] | null
     >,
   ]);

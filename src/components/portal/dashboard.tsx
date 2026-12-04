@@ -110,7 +110,7 @@ export function Dashboard({ laporanList, targets, isAdmin, bulan, tahun, onRefre
   if (laporanList.length === 0) return null;
 
   // Periode terpilih belum punya laporan AP2T: tampilkan kartu petunjuk,
-  // panel Sheets & SIMPEL-S di atasnya tetap menampilkan data periode ini.
+  // panel Sheets & SIMPEL-S di bawahnya tetap menampilkan data periode ini.
   if (!efektifId) {
     return (
       <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed bg-white/70 p-8 text-center shadow-sm">
@@ -120,7 +120,7 @@ export function Dashboard({ laporanList, targets, isAdmin, bulan, tahun, onRefre
             Belum ada laporan AP2T periode {NAMA_BULAN[bulan - 1]} {tahun}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Panel Google Sheets &amp; SIMPEL-S di atas tetap menampilkan data periode ini.
+            Panel Google Sheets &amp; SIMPEL-S di bagian bawah tetap menampilkan data periode ini.
             Unggah file Excel Laporan 1 &amp; 2 untuk mengisi dashboard AP2T periode terpilih.
           </p>
         </div>
