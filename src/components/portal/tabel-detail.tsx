@@ -87,7 +87,8 @@ export function TabelDetail({ detail }: { detail: LaporanDetail }) {
 
   function unduhCsv() {
     const head = kolom.map((k) => k.label).join(";");
-    const lines = baris.map((b: Record<string, unknown>) =>
+    const barisRec = baris as unknown as Record<string, unknown>[];
+    const lines = barisRec.map((b) =>
       kolom
         .map((k) => {
           const v = b[k.key];
@@ -153,9 +154,11 @@ export function TabelDetail({ detail }: { detail: LaporanDetail }) {
           File EIS TUL III-07 belum diunggah untuk periode ini.
         </div>
       ) : (
-        <div className="max-h-[520px] overflow-auto rounded-lg border">
-          <table className="w-full text-xs">
-            <thead className="sticky top-0 z-10 bg-slate-900 text-left text-[11px] uppercase text-white">
+        /* Tampil penuh: semua baris terlihat tanpa scrollbar vertikal.
+           Hanya scroll horizontal otomatis bila layar terlalu sempit. */
+        <div className="overflow-x-auto rounded-lg border">
+          <table className="w-full min-w-[720px] text-xs">
+            <thead className="bg-slate-900 text-left text-[11px] uppercase text-white">
               <tr>
                 {kolom.map((k) => (
                   <th key={k.key} className={`whitespace-nowrap px-2.5 py-2 ${k.key !== "label" && k.key !== "keterangan" ? "text-right" : ""}`}>
@@ -166,7 +169,7 @@ export function TabelDetail({ detail }: { detail: LaporanDetail }) {
             </thead>
             <tbody className="divide-y bg-white">
               {tab === "eis"
-                ? (baris as Record<string, unknown>[]).map((b, i) => (
+                ? (baris as unknown as Record<string, unknown>[]).map((b, i) => (
                     <tr
                       key={i}
                       className={
@@ -189,7 +192,7 @@ export function TabelDetail({ detail }: { detail: LaporanDetail }) {
                       ))}
                     </tr>
                   ))
-                : (baris as Record<string, unknown>[]).map((b, i) => (
+                : (baris as unknown as Record<string, unknown>[]).map((b, i) => (
                     <tr
                       key={i}
                       className={

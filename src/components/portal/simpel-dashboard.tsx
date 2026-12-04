@@ -64,8 +64,9 @@ function formatWaktu(iso: string) {
   });
 }
 
-/** Bagian dashboard: data real-time dari aplikasi SIMPEL-S (monitoring susut PLN) */
-export function SimpelDashboard() {
+/** Bagian dashboard: data real-time dari aplikasi SIMPEL-S (monitoring susut PLN).
+ *  Mengikuti periode GLOBAL (bulan & tahun terpisah di PeriodeBar). */
+export function SimpelDashboard({ bulan, tahun }: { bulan: number; tahun: number }) {
   const [data, setData] = useState<DataSimpel | null>(null);
   const [gagal, setGagal] = useState<string | null>(null);
   const [membaca, setMembaca] = useState(true);
@@ -73,7 +74,7 @@ export function SimpelDashboard() {
   const baca = useCallback(async () => {
     setMembaca(true);
     try {
-      const res = await fetch("/api/simpel/baca");
+      const res = await fetch(`/api/simpel/baca?bulan=${bulan}&tahun=${tahun}`);
       const json = await res.json();
       if (res.ok) {
         setData(json as DataSimpel);
@@ -86,7 +87,7 @@ export function SimpelDashboard() {
     } finally {
       setMembaca(false);
     }
-  }, []);
+  }, [bulan, tahun]);
 
   useEffect(() => {
     baca();
@@ -102,7 +103,7 @@ export function SimpelDashboard() {
   return (
     <section className="mb-5">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-slate-700">
+        <h2 className="flex flex-wrap items-center gap-2 text-sm font-bold text-slate-700">
           <Activity className="h-4 w-4 text-sky-600" />
           Data SIMPEL-S — Monitoring Susut UP3 Banyuwangi
           <Badge
@@ -110,6 +111,12 @@ export function SimpelDashboard() {
             className="border-sky-300 bg-sky-50 text-[10px] font-medium text-sky-700"
           >
             REAL-TIME dari SIMPEL-S
+          </Badge>
+          <Badge
+            variant="outline"
+            className="border-slate-300 bg-slate-50 text-[10px] font-medium text-slate-600"
+          >
+            Periode: {NAMA_BULAN_SINGKAT[bulan - 1]} {tahun}
           </Badge>
         </h2>
         <div className="flex items-center gap-1.5">

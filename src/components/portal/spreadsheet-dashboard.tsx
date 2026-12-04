@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,6 +11,10 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { toast } from "sonner";
+
+const NAMA_BULAN_SINGKAT = [
+  "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+];
 
 interface Tautan {
   id: string;
@@ -25,8 +29,17 @@ interface Bacaan {
   dibacaPada: string;
   jumlahSheet: number;
   sheets: { nama: string; baris: number; kolom: number }[];
-  metrik: { sheet: string; label: string; nilai: number[] }[];
+  metrik: {
+    sheet: string;
+    label: string;
+    nilai: number[];
+    nilaiBulan: number | null;
+    nilaiBulanLalu: number | null;
+  }[];
   pratinjau: { sheet: string; baris: string[][] };
+  bulan: number | null;
+  tahun: number | null;
+  periodeDikenali: boolean;
 }
 
 const LABEL_KATEGORI: Record<string, string> = {
@@ -49,14 +62,26 @@ function formatWaktu(iso: string) {
   });
 }
 
-/** Bagian dashboard: data real-time dari Google Sheets yang terhubung */
-export function SpreadsheetDashboard({ onBukaKelola }: { onBukaKelola: () => void }) {
+/** Bagian dashboard: data real-time dari Google Sheets yang terhubung.
+ *  Mengikuti periode GLOBAL (bulan & tahun terpisah di PeriodeBar). */
+export function SpreadsheetDashboard({
+  bulan,
+  tahun,
+  onBukaKelola,
+}: {
+  bulan: number;
+  tahun: number;
+  onBukaKelola: () => void;
+}) {
   const [links, setLinks] = useState<Tautan[]>([]);
   const [bacaan, setBacaan] = useState<Record<string, Bacaan>>({});
   const [gagal, setGagal] = useState<Record<string, string>>({});
   const [membaca, setMembaca] = useState<string | null>(null);
   const [memuatDaftar, setMemuatDaftar] = useState(true);
   const [perbaruiSemua, setPerbaruiSemua] = useState(false);
+  const [daftarAwal, setDaftarAwal] = useState(false);
+  // Daftar links terbaru untuk efek baca periode tanpa memicu ulang
+  const linksRef = useRef<Tautan[]>([]);
 
   const muatLinks = useCallback(async (): Promise<Tautan[]> => {
     setMemuatDaftar(true);
@@ -75,49 +100,72 @@ export function SpreadsheetDashboard({ onBukaKelola }: { onBukaKelola: () => voi
     }
   }, []);
 
-  const baca = useCallback(async (l: Tautan): Promise<boolean> => {
-    setMembaca(l.id);
-    try {
-      const res = await fetch(`/api/spreadsheet/baca?id=${l.id}`);
-      const data = await res.json();
-      if (res.ok) {
-        setBacaan((p) => ({ ...p, [l.id]: data as Bacaan }));
-        setGagal((p) => {
-          const q = { ...p };
-          delete q[l.id];
-          return q;
-        });
-        return true;
+  const baca = useCallback(
+    async (l: Tautan, b: number, t: number): Promise<boolean> => {
+      setMembaca(l.id);
+      try {
+        const res = await fetch(`/api/spreadsheet/baca?id=${l.id}&bulan=${b}&tahun=${t}`);
+        const data = await res.json();
+        if (res.ok) {
+          setBacaan((p) => ({ ...p, [l.id]: data as Bacaan }));
+          setGagal((p) => {
+            const q = { ...p };
+            delete q[l.id];
+            return q;
+          });
+          return true;
+        }
+        setGagal((p) => ({ ...p, [l.id]: data.error || "Gagal membaca spreadsheet." }));
+        return false;
+      } catch {
+        setGagal((p) => ({ ...p, [l.id]: "Gagal membaca spreadsheet (jaringan)." }));
+        return false;
+      } finally {
+        setMembaca(null);
       }
-      setGagal((p) => ({ ...p, [l.id]: data.error || "Gagal membaca spreadsheet." }));
-      return false;
-    } catch {
-      setGagal((p) => ({ ...p, [l.id]: "Gagal membaca spreadsheet (jaringan)." }));
-      return false;
-    } finally {
-      setMembaca(null);
-    }
-  }, []);
+    },
+    []
+  );
 
+  // Muat daftar tautan sekali setelah halaman dibuka
   useEffect(() => {
     let batal = false;
-    muatLinks().then(async (daftar) => {
-      // Baca otomatis maks 3 tautan terbaru setelah halaman dibuka
-      for (const l of daftar.slice(0, 3)) {
-        if (batal) return;
-        await baca(l);
+    muatLinks().then((daftar) => {
+      if (!batal) {
+        setLinks(daftar);
+        setDaftarAwal(true);
       }
     });
     return () => {
       batal = true;
     };
-  }, [muatLinks, baca]);
+  }, [muatLinks]);
+
+  // Baca otomatis setiap kali periode GLOBAL berubah (maks 3 tautan terbaru)
+  useEffect(() => {
+    if (!daftarAwal) return;
+    let batal = false;
+    (async () => {
+      const daftar = linksRef.current;
+      for (const l of daftar.slice(0, 3)) {
+        if (batal) return;
+        await baca(l, bulan, tahun);
+      }
+    })();
+    return () => {
+      batal = true;
+    };
+  }, [bulan, tahun, daftarAwal, baca]);
+
+  useEffect(() => {
+    linksRef.current = links;
+  }, [links]);
 
   async function perbaruiSemuaData() {
     setPerbaruiSemua(true);
     let gagalCount = 0;
     for (const l of links) {
-      const ok = await baca(l);
+      const ok = await baca(l, bulan, tahun);
       if (!ok) gagalCount += 1;
     }
     setPerbaruiSemua(false);
@@ -152,11 +200,14 @@ export function SpreadsheetDashboard({ onBukaKelola }: { onBukaKelola: () => voi
   return (
     <section className="mb-5">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-slate-700">
+        <h2 className="flex flex-wrap items-center gap-2 text-sm font-bold text-slate-700">
           <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
           Data Spreadsheet Terhubung
           <Badge variant="outline" className="border-emerald-300 bg-emerald-50 text-[10px] font-medium text-emerald-700">
             REAL-TIME dari Google
+          </Badge>
+          <Badge variant="outline" className="border-slate-300 bg-slate-50 text-[10px] font-medium text-slate-600">
+            Periode: {NAMA_BULAN_SINGKAT[bulan - 1]} {tahun}
           </Badge>
         </h2>
         <div className="flex items-center gap-1.5">
@@ -211,7 +262,7 @@ export function SpreadsheetDashboard({ onBukaKelola }: { onBukaKelola: () => voi
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => baca(l)}
+                    onClick={() => baca(l, bulan, tahun)}
                     disabled={sedangBaca}
                     title="Baca ulang dari Google"
                     className="shrink-0"
@@ -238,7 +289,18 @@ export function SpreadsheetDashboard({ onBukaKelola }: { onBukaKelola: () => voi
                           <thead className="bg-slate-50 text-slate-500">
                             <tr>
                               <th className="px-2 py-1.5 font-medium">Metrik</th>
-                              <th className="px-2 py-1.5 text-right font-medium">Nilai terakhir</th>
+                              <th className="px-2 py-1.5 text-right font-medium">
+                                {b.periodeDikenali && b.bulan
+                                  ? NAMA_BULAN_SINGKAT[b.bulan - 1]
+                                  : "Nilai terakhir"}
+                              </th>
+                              {b.periodeDikenali &&
+                                b.bulan !== null &&
+                                b.bulan > 1 && (
+                                  <th className="px-2 py-1.5 text-right font-medium">
+                                    {NAMA_BULAN_SINGKAT[b.bulan - 2]}
+                                  </th>
+                                )}
                             </tr>
                           </thead>
                           <tbody>
@@ -247,9 +309,20 @@ export function SpreadsheetDashboard({ onBukaKelola }: { onBukaKelola: () => voi
                                 <td className="max-w-[180px] truncate px-2 py-1 font-medium" title={m.label}>
                                   {m.label}
                                 </td>
-                                <td className="whitespace-nowrap px-2 py-1 text-right tabular-nums text-slate-700">
-                                  {m.nilai.slice(-2).map(fmtAngka).join(" · ")}
+                                <td className="whitespace-nowrap px-2 py-1 text-right font-semibold tabular-nums text-slate-800">
+                                  {b.periodeDikenali
+                                    ? m.nilaiBulan !== null
+                                      ? fmtAngka(m.nilaiBulan)
+                                      : "-"
+                                    : m.nilai.slice(-2).map(fmtAngka).join(" · ")}
                                 </td>
+                                {b.periodeDikenali &&
+                                  b.bulan !== null &&
+                                  b.bulan > 1 && (
+                                    <td className="whitespace-nowrap px-2 py-1 text-right tabular-nums text-slate-500">
+                                      {m.nilaiBulanLalu !== null ? fmtAngka(m.nilaiBulanLalu) : "-"}
+                                    </td>
+                                  )}
                               </tr>
                             ))}
                           </tbody>
@@ -270,7 +343,11 @@ export function SpreadsheetDashboard({ onBukaKelola }: { onBukaKelola: () => voi
                           {b.metrik.slice(5, 25).map((m, i) => (
                             <p key={i} className="truncate text-[11px] text-slate-600">
                               <span className="text-slate-400">[{m.sheet}]</span> {m.label}:{" "}
-                              <span className="tabular-nums">{m.nilai.slice(-2).map(fmtAngka).join(" · ")}</span>
+                              <span className="tabular-nums">
+                                {b.periodeDikenali
+                                  ? `${m.nilaiBulan !== null ? fmtAngka(m.nilaiBulan) : "-"}${m.nilaiBulanLalu !== null ? ` · ${fmtAngka(m.nilaiBulanLalu)}` : ""}`
+                                  : m.nilai.slice(-2).map(fmtAngka).join(" · ")}
+                              </span>
                             </p>
                           ))}
                         </div>

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,7 +13,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Loader2, Printer, Sparkles, Trash2, Zap } from "lucide-react";
+import { Loader2, Printer, Sparkles, Trash2, Zap, FileSpreadsheet } from "lucide-react";
 import { toast } from "sonner";
 import { NAMA_BULAN, formatTanggal } from "@/lib/format";
 import { LaporanDetail, LaporanRingkas } from "@/lib/types";
@@ -36,20 +35,20 @@ interface DashboardProps {
   laporanList: LaporanRingkas[];
   targets: { bulan: number; tahun: number; nilai: number }[];
   isAdmin: boolean;
+  /** Periode GLOBAL terpilih (bulan & tahun terpisah di PeriodeBar) */
+  bulan: number;
+  tahun: number;
   onRefresh: () => void;
   onBukaAsistenAi: () => void;
 }
 
-export function Dashboard({ laporanList, targets, isAdmin, onRefresh, onBukaAsistenAi }: DashboardProps) {
-  const [idTerpilih, setIdTerpilih] = useState<string | null>(null);
+export function Dashboard({ laporanList, targets, isAdmin, bulan, tahun, onRefresh, onBukaAsistenAi }: DashboardProps) {
   const [cacheDetail, setCacheDetail] = useState<Record<string, LaporanDetail>>({});
   const [hapusBuka, setHapusBuka] = useState(false);
 
-  // Pilihan efektif: id yang valid, atau laporan terbaru
+  // Ikuti periode GLOBAL: laporan yang cocok dengan bulan+tahun terpilih
   const efektifId =
-    idTerpilih && laporanList.some((l) => l.id === idTerpilih)
-      ? idTerpilih
-      : laporanList[0]?.id ?? null;
+    laporanList.find((l) => l.bulan === bulan && l.tahun === tahun)?.id ?? null;
 
   useEffect(() => {
     if (!efektifId || cacheDetail[efektifId]) return;
@@ -100,7 +99,6 @@ export function Dashboard({ laporanList, targets, isAdmin, onRefresh, onBukaAsis
         delete next[detail.id];
         return next;
       });
-      setIdTerpilih(null);
       onRefresh();
     } else {
       const d = await res.json();
@@ -110,26 +108,40 @@ export function Dashboard({ laporanList, targets, isAdmin, onRefresh, onBukaAsis
   }
 
   if (laporanList.length === 0) return null;
+
+  // Periode terpilih belum punya laporan AP2T: tampilkan kartu petunjuk,
+  // panel Sheets & SIMPEL-S di atasnya tetap menampilkan data periode ini.
+  if (!efektifId) {
+    return (
+      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed bg-white/70 p-8 text-center shadow-sm">
+        <FileSpreadsheet className="h-8 w-8 text-amber-500" />
+        <div>
+          <p className="text-base font-bold">
+            Belum ada laporan AP2T periode {NAMA_BULAN[bulan - 1]} {tahun}
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Panel Google Sheets &amp; SIMPEL-S di atas tetap menampilkan data periode ini.
+            Unggah file Excel Laporan 1 &amp; 2 untuk mengisi dashboard AP2T periode terpilih.
+          </p>
+        </div>
+        <Badge variant="outline" className="text-xs">
+          Laporan tersedia: {laporanList.map((l) => `${NAMA_BULAN[l.bulan - 1].slice(0, 3)} ${l.tahun}`).join(", ")}
+        </Badge>
+      </div>
+    );
+  }
+
   const periodeLabel = detail ? `${NAMA_BULAN[detail.bulan - 1]} ${detail.tahun}` : "";
   const terpilih = laporanList.find((l) => l.id === efektifId);
 
   return (
     <div className="space-y-4">
-      {/* Bilah kendali periode */}
+      {/* Bilah kendali periode — pilihan periode ada di PeriodeBar global di atas */}
       <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-white p-3 shadow-sm">
         <div className="flex flex-wrap items-center gap-2">
-          <Select value={efektifId ?? undefined} onValueChange={setIdTerpilih}>
-            <SelectTrigger className="w-[200px] bg-[#0f172a] text-white hover:bg-[#1e293b]">
-              <SelectValue placeholder="Pilih periode" />
-            </SelectTrigger>
-            <SelectContent>
-              {laporanList.map((l) => (
-                <SelectItem key={l.id} value={l.id}>
-                  {NAMA_BULAN[l.bulan - 1]} {l.tahun}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Badge className="gap-1 bg-[#0f172a] px-3 py-1.5 text-xs font-bold text-white">
+            {NAMA_BULAN[bulan - 1]} {tahun}
+          </Badge>
           {terpilih && (
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge variant="outline" className="gap-1 text-xs">

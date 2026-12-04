@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Toaster, toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +13,7 @@ import {
   Zap,
   Gauge,
   Link2,
+  GitCompareArrows,
 } from "lucide-react";
 import { LoginScreen } from "@/components/portal/login-screen";
 import { UploadDialog } from "@/components/portal/upload-dialog";
@@ -22,6 +23,8 @@ import { UsersDialog } from "@/components/portal/users-dialog";
 import { SpreadsheetDialog } from "@/components/portal/spreadsheet-dialog";
 import { SpreadsheetDashboard } from "@/components/portal/spreadsheet-dashboard";
 import { SimpelDashboard } from "@/components/portal/simpel-dashboard";
+import { PeriodeBar } from "@/components/portal/periode-bar";
+import { PerbandinganPanel } from "@/components/portal/perbandingan-panel";
 import { KinerjaPanel } from "@/components/portal/kinerja-panel";
 import { AsistenAi } from "@/components/portal/asisten-ai";
 import { UserMenu, LABEL_ROLE } from "@/components/portal/user-menu";
@@ -53,6 +56,13 @@ export default function Home() {
   const [aiOpen, setAiOpen] = useState(false);
   const [kinerjaOpen, setKinerjaOpen] = useState(false);
   const [spreadsheetOpen, setSpreadsheetOpen] = useState(false);
+  const [bandingOpen, setBandingOpen] = useState(false);
+
+  // Periode GLOBAL: bulan & tahun dipisah. Semua data terhubung mengikutinya.
+  // Bila pengguna belum memilih manual, periode otomatis mengikuti laporan terbaru
+  // (diturunkan saat render, tanpa efek — lihat periodeEfektif).
+  const [bulanPilih, setBulanPilih] = useState<number | null>(null);
+  const [tahunPilih, setTahunPilih] = useState<number | null>(null);
 
   const isAdmin = user?.role === "ADMIN";
 
@@ -101,6 +111,34 @@ export default function Home() {
       setMemuatAwal(false);
     })();
   }, [cekAuth, muatData, muatTarget, muatStatusDb]);
+
+  // Periode efektif: pilihan manual pengguna, kalau tidak laporan terbaru,
+  // kalau tidak bulan berjalan. Bulan & tahun dipilih TERPISAH di PeriodeBar.
+  const periodeEfektif = useMemo(() => {
+    if (bulanPilih !== null && tahunPilih !== null) {
+      return { bulan: bulanPilih, tahun: tahunPilih };
+    }
+    if (laporanList.length > 0) {
+      const terbaru = laporanList[0];
+      return { bulan: terbaru.bulan, tahun: terbaru.tahun };
+    }
+    const d = new Date();
+    return { bulan: d.getMonth() + 1, tahun: d.getFullYear() };
+  }, [bulanPilih, tahunPilih, laporanList]);
+  const bulan = periodeEfektif.bulan;
+  const tahun = periodeEfektif.tahun;
+
+  function gantiPeriode(b: number, t: number) {
+    setBulanPilih(b);
+    setTahunPilih(t);
+  }
+
+  // Daftar tahun yang tersedia untuk pemilih tahun (laporan + tahun berjalan)
+  const tahunTersedia = useMemo(() => {
+    const s = new Set<number>(laporanList.map((l) => l.tahun));
+    s.add(new Date().getFullYear());
+    return [...s].sort((a, b) => b - a);
+  }, [laporanList]);
 
   // Layar pemuatan awal
   if (memuatAwal) {
@@ -219,6 +257,14 @@ export default function Home() {
             >
               <Gauge className="mr-1.5 h-4 w-4" /> Kinerja KPI
             </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setBandingOpen(true)}
+              className="border-slate-600 bg-transparent text-slate-200 hover:bg-slate-800 hover:text-white"
+            >
+              <GitCompareArrows className="mr-1.5 h-4 w-4" /> Perbandingan MoM
+            </Button>
             <UserMenu
               user={{ nama: user.nama, username: user.username, role: user.role, ulp: user.ulp }}
               isAdmin={isAdmin}
@@ -248,11 +294,20 @@ export default function Home() {
 
       {/* Konten */}
       <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-5 sm:px-4">
-        {/* Data real-time dari Google Sheets yang terhubung */}
-        <SpreadsheetDashboard onBukaKelola={() => setSpreadsheetOpen(true)} />
+        {/* Pemilih periode GLOBAL — bulan & tahun terpisah, diikuti semua data */}
+        <PeriodeBar
+          bulan={bulan}
+          tahun={tahun}
+          tahunTersedia={tahunTersedia}
+          onChange={gantiPeriode}
+          sumber={["AP2T", "Google Sheets", "SIMPEL-S"]}
+        />
 
-        {/* Data real-time dari aplikasi SIMPEL-S (monitoring susut PLN) */}
-        <SimpelDashboard />
+        {/* Data real-time dari Google Sheets yang terhubung — ikut periode terpilih */}
+        <SpreadsheetDashboard bulan={bulan} tahun={tahun} onBukaKelola={() => setSpreadsheetOpen(true)} />
+
+        {/* Data real-time dari aplikasi SIMPEL-S (monitoring susut PLN) — ikut periode terpilih */}
+        <SimpelDashboard bulan={bulan} tahun={tahun} />
 
         {!adaLaporan ? (
           /* Keadaan kosong */
@@ -292,6 +347,8 @@ export default function Home() {
             laporanList={laporanList}
             targets={targets}
             isAdmin={isAdmin}
+            bulan={bulan}
+            tahun={tahun}
             onRefresh={() => {
               muatData();
               muatTarget();
@@ -337,6 +394,13 @@ export default function Home() {
       {adaLaporan && (
         <AsistenAi open={aiOpen} onOpenChange={setAiOpen} laporanList={laporanList} />
       )}
+      <PerbandinganPanel
+        open={bandingOpen}
+        onOpenChange={setBandingOpen}
+        laporanList={laporanList}
+        bulan={bulan}
+        tahun={tahun}
+      />
       {isAdmin && (
         <>
           <TargetDialog
