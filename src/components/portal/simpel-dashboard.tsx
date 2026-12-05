@@ -27,6 +27,8 @@ interface DataSimpel {
   tahun: number;
   bulan: number;
   namaBulan: string;
+  bulanTerakhir?: number | null;
+  namaBulanTerakhir?: string | null;
   rekap: BarisRekap[];
   rekapTanpaEmin: BarisRekap[];
   neraca: {
@@ -71,23 +73,30 @@ export function SimpelDashboard({ bulan, tahun }: { bulan: number; tahun: number
   const [gagal, setGagal] = useState<string | null>(null);
   const [membaca, setMembaca] = useState(true);
 
-  const baca = useCallback(async () => {
-    setMembaca(true);
-    try {
-      const res = await fetch(`/api/simpel/baca?bulan=${bulan}&tahun=${tahun}`);
-      const json = await res.json();
-      if (res.ok) {
-        setData(json as DataSimpel);
-        setGagal(null);
-      } else {
-        setGagal(json.error || "Gagal membaca data SIMPEL-S.");
+  const baca = useCallback(
+    async (paksa = false) => {
+      setMembaca(true);
+      try {
+        // paksa=1: server mengabaikan cache 5 menit dan menarik ulang SEMUA data
+        // bulan terpilih langsung dari SIMPEL-S (login dulu, evaluasi mendetail).
+        const res = await fetch(
+          `/api/simpel/baca?bulan=${bulan}&tahun=${tahun}${paksa ? "&paksa=1" : ""}`
+        );
+        const json = await res.json();
+        if (res.ok) {
+          setData(json as DataSimpel);
+          setGagal(null);
+        } else {
+          setGagal(json.error || "Gagal membaca data SIMPEL-S.");
+        }
+      } catch {
+        setGagal("Gagal membaca data SIMPEL-S (jaringan).");
+      } finally {
+        setMembaca(false);
       }
-    } catch {
-      setGagal("Gagal membaca data SIMPEL-S (jaringan).");
-    } finally {
-      setMembaca(false);
-    }
-  }, [bulan, tahun]);
+    },
+    [bulan, tahun]
+  );
 
   useEffect(() => {
     baca();
@@ -123,9 +132,9 @@ export function SimpelDashboard({ bulan, tahun }: { bulan: number; tahun: number
           <Button
             variant="outline"
             size="sm"
-            onClick={baca}
+            onClick={() => baca(true)}
             disabled={membaca}
-            title="Baca ulang dari SIMPEL-S"
+            title="Reload paksa: tarik ulang semua data bulan terpilih langsung dari SIMPEL-S (tanpa cache)"
           >
             {membaca ? (
               <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
@@ -168,6 +177,53 @@ export function SimpelDashboard({ bulan, tahun }: { bulan: number; tahun: number
             {data.namaBulan} {data.tahun}
             {data.unit ? ` · ${data.unit}` : ""}
           </p>
+
+          {/* Rekap bulan terpilih masih kosong di SIMPEL-S (mis. N-1 sebelum
+              input selesai): tampilkan info + SEMUA data lain yang tersedia. */}
+          {barisUlp.length === 0 && (
+            <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+              <p className="font-semibold">
+                Rekap detail {data.namaBulan} {data.tahun} belum tersedia di SIMPEL-S.
+              </p>
+              <p className="mt-1">
+                Data rekap terakhir yang sudah masuk: {data.namaBulanTerakhir ?? "-"}{" "}
+                {data.bulanTerakhir !== null && data.bulanTerakhir !== undefined
+                  ? data.tahun
+                  : ""}
+                . Klik <span className="font-semibold">Perbarui</span> setelah data bulan ini
+                diinput di SIMPEL-S — semua data bulan terpilih ditarik ulang langsung dari
+                server (login dulu, tanpa cache).
+              </p>
+            </div>
+          )}
+
+          {/* Susut per ULP (map-susut) — tampil bila rekap bulan ini belum ada */}
+          {barisUlp.length === 0 && data.susutPerUlp.length > 0 && (
+            <div className="mt-3 overflow-x-auto rounded-lg border">
+              <table className="w-full min-w-[420px] text-left text-xs">
+                <thead className="bg-slate-50 text-slate-500">
+                  <tr>
+                    <th className="px-3 py-2 font-medium">ULP</th>
+                    <th className="px-3 py-2 text-right font-medium">Susut Realisasi (%)</th>
+                    <th className="px-3 py-2 text-right font-medium">Target (%)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.susutPerUlp.map((u) => (
+                    <tr key={u.nama} className="border-t">
+                      <td className="px-3 py-1.5 font-medium text-slate-700">{u.nama}</td>
+                      <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">
+                        {fmt(u.realisasi)}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums text-slate-500">
+                        {fmt(u.target)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
           {/* Ringkasan UP3 */}
           {total && (

@@ -185,17 +185,25 @@ function paramPeriodeSitus(tahun: number, bulan: number): Record<string, string>
 }
 
 /** GET endpoint SIMPEL-S dengan Bearer token; auto re-login sekali bila 401.
- *  Hasil di-cache 5 menit. Kembalikan isi `data` atau null bila gagal. */
+ *  Hasil di-cache 5 menit — kecuali `paksa` (tombol Perbarui/reload): cache
+ *  dilewati dan selalu diambil langsung dari SIMPEL-S lalu cache diperbarui.
+ *  Kembalikan isi `data` atau null bila gagal. */
 async function ambil(
   jalur: string,
-  params: Record<string, string | number> = {}
+  params: Record<string, string | number> = {},
+  paksa = false
 ): Promise<unknown> {
   const qs = new URLSearchParams(
     Object.entries(params).map(([k, v]) => [k, String(v)])
   ).toString();
   const jalurPenuh = qs ? `${jalur}?${qs}` : jalur;
-  const hit = cacheData.get(jalurPenuh);
-  if (hit && Date.now() - hit.pada < TTL_DATA_MS) return hit.data;
+  if (!paksa) {
+    const hit = cacheData.get(jalurPenuh);
+    if (hit && Date.now() - hit.pada < TTL_DATA_MS) return hit.data;
+  } else {
+    // Reload paksa: buang cache lama periode ini supaya hasil baru yang dipakai.
+    cacheData.delete(jalurPenuh);
+  }
 
   let token = await masuk();
   if (!token) return null;
@@ -298,6 +306,10 @@ export interface RingkasanSimpel {
   tahun: number;
   bulan: number;
   namaBulan: string;
+  /** Bulan terakhir (dalam tahun terpilih) yang sudah punya data di SIMPEL-S
+   *  menurut tren — dipakai UI saat rekap bulan terpilih masih kosong. */
+  bulanTerakhir: number | null;
+  namaBulanTerakhir: string | null;
   rekap: BarisRekap[];
   rekapTanpaEmin: BarisRekap[];
   neraca: BarisNeraca[];
@@ -352,8 +364,10 @@ function rapiNeraca(mentah: BarisNeracaMentah): BarisNeraca {
  *  Bila tidak diberikan, dipakai bulan terakhir yang sudah ada datanya.
  *  null bila server tak terjangkau. */
 export async function ringkasanSimpel(
-  opsi?: { bulan?: number; tahun?: number }
+  opsi?: { bulan?: number; tahun?: number; paksa?: boolean }
 ): Promise<RingkasanSimpel | null> {
+  // paksa = true: abaikan cache data (dipakai tombol "Perbarui" pada dashboard)
+  const paksa = opsi?.paksa === true;
   const tahunKini = new Date().getFullYear();
   const bulanPilihan =
     opsi?.bulan !== undefined && Number.isInteger(opsi.bulan) && opsi.bulan >= 1 && opsi.bulan <= 12
@@ -368,14 +382,16 @@ export async function ringkasanSimpel(
   await pastikanLogin();
 
   // 2) Baca data dengan parameter periode seperti pilihan evaluasi mendetail di situs.
+  //    SEMUA endpoint yang dibutuhkan bulan terpilih diambil sekaligus:
+  //    tren (setahun), rekap (dengan & tanpa EMIN), neraca energi, susut per ULP.
   const bulanParam = bulanPilihan ?? new Date().getMonth() + 1;
 
   // Cari tahun & bulan terakhir yang sudah ada datanya lewat tren (1 panggilan).
   let tahun = tahunPilihan ?? tahunKini;
-  let tren = (await ambil("/api/trend", paramPeriodeSitus(tahun, bulanParam))) as TrenMentah | null;
+  let tren = (await ambil("/api/trend", paramPeriodeSitus(tahun, bulanParam), paksa)) as TrenMentah | null;
   if (!tren?.bulan?.data?.realisasi && tahunPilihan === null) {
     tahun = tahunKini - 1;
-    tren = (await ambil("/api/trend", paramPeriodeSitus(tahun, bulanParam))) as TrenMentah | null;
+    tren = (await ambil("/api/trend", paramPeriodeSitus(tahun, bulanParam), paksa)) as TrenMentah | null;
     if (!tren?.bulan?.data?.realisasi) return null;
   }
 
@@ -388,6 +404,9 @@ export async function ringkasanSimpel(
       break;
     }
   }
+  // Bulan terakhir yang benar-benar berisi data (untuk info di UI bila bulan
+  // terpilih belum ada datanya di SIMPEL-S, mis. N-1 sebelum input selesai).
+  const bulanTerakhir = bulan > 0 ? bulan : null;
   if (bulanPilihan !== null) {
     // Periode terpilih pengguna selalu menang (rekap boleh kosong bila memang belum ada data)
     bulan = bulanPilihan;
@@ -396,17 +415,20 @@ export async function ringkasanSimpel(
   }
 
   const [rekapData, neracaData, mapSusut] = await Promise.all([
-    ambil("/api/rekap", paramPeriodeSitus(tahun, bulan)) as Promise<
+    ambil("/api/rekap", paramPeriodeSitus(tahun, bulan), paksa) as Promise<
       { dengan_emin?: BarisRekapMentah[]; tanpa_emin?: BarisRekapMentah[] } | null
     >,
-    ambil("/api/neraca", paramPeriodeSitus(tahun, bulan)) as Promise<BarisNeracaMentah[] | null>,
-    ambil("/api/map-susut", paramPeriodeSitus(tahun, bulan)) as Promise<
+    ambil("/api/neraca", paramPeriodeSitus(tahun, bulan), paksa) as Promise<BarisNeracaMentah[] | null>,
+    ambil("/api/map-susut", paramPeriodeSitus(tahun, bulan), paksa) as Promise<
       { name?: string; realisasi?: number; target?: number }[] | null
     >,
   ]);
 
   const cocokBulan = (b: BarisRekapMentah) =>
     b && b.wilayah && String(b.bulan) === String(bulan);
+  // Neraca juga disaring ke bulan terpilih (baris SIMPEL-S membawa kolom bulan).
+  const cocokNeraca = (b: BarisNeracaMentah) =>
+    b && b.wilayah && (b.bulan === undefined || String(b.bulan) === String(bulan));
 
   // SIMPEL-S menyediakan dua versi rekap: dengan EMIN dan tanpa EMIN.
   // Tidak digabung — keduanya dipakai terpisah di dashboard & konteks AI.
@@ -416,7 +438,9 @@ export async function ringkasanSimpel(
   const rekapTanpaEmin = (Array.isArray(rekapData?.tanpa_emin) ? rekapData.tanpa_emin : [])
     .filter(cocokBulan)
     .map(rapiRekap);
-  const neraca = (Array.isArray(neracaData) ? neracaData : []).map(rapiNeraca);
+  const neraca = (Array.isArray(neracaData) ? neracaData : [])
+    .filter(cocokNeraca)
+    .map(rapiNeraca);
 
   const susutPerUlp = (Array.isArray(mapSusut) ? mapSusut : [])
     .filter((m) => m && m.name)
@@ -437,6 +461,8 @@ export async function ringkasanSimpel(
     tahun,
     bulan,
     namaBulan: NAMA_BULAN[bulan - 1] ?? "-",
+    bulanTerakhir,
+    namaBulanTerakhir: bulanTerakhir !== null ? NAMA_BULAN[bulanTerakhir - 1] ?? null : null,
     rekap,
     rekapTanpaEmin,
     neraca,

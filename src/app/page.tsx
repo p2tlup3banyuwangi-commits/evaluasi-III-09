@@ -112,19 +112,20 @@ export default function Home() {
     })();
   }, [cekAuth, muatData, muatTarget, muatStatusDb]);
 
-  // Periode efektif: pilihan manual pengguna, kalau tidak laporan terbaru,
-  // kalau tidak bulan berjalan. Bulan & tahun dipilih TERPISAH di PeriodeBar.
+  // Periode efektif: pilihan manual pengguna, kalau tidak DEFAULT N-1
+  // (bulan sebelum bulan berjalan — mis. Desember 2026 -> November 2026).
+  // Bulan & tahun dipilih TERPISAH di PeriodeBar.
   const periodeEfektif = useMemo(() => {
     if (bulanPilih !== null && tahunPilih !== null) {
       return { bulan: bulanPilih, tahun: tahunPilih };
     }
-    if (laporanList.length > 0) {
-      const terbaru = laporanList[0];
-      return { bulan: terbaru.bulan, tahun: terbaru.tahun };
-    }
-    const d = new Date();
-    return { bulan: d.getMonth() + 1, tahun: d.getFullYear() };
-  }, [bulanPilih, tahunPilih, laporanList]);
+    // Default N-1: data pertama kali muncul = bulan lalu.
+    const kini = new Date();
+    const b = kini.getMonth() + 1; // 1..12
+    return b === 1
+      ? { bulan: 12, tahun: kini.getFullYear() - 1 }
+      : { bulan: b - 1, tahun: kini.getFullYear() };
+  }, [bulanPilih, tahunPilih]);
   const bulan = periodeEfektif.bulan;
   const tahun = periodeEfektif.tahun;
 
