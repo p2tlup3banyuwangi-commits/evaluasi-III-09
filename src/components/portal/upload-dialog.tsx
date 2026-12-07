@@ -22,9 +22,16 @@ import {
   UploadCloud,
 } from "lucide-react";
 import { toast } from "sonner";
-import { ParsedGroup } from "@/lib/types";
+import { EisLepas, ParsedGroup } from "@/lib/types";
 import { hitungValidasi } from "@/lib/evaluasi";
 import { NAMA_BULAN, formatRupiahRingkas, formatAngka } from "@/lib/format";
+import { Paperclip } from "lucide-react";
+
+/** EIS yang tidak berpasangan di batch ini + status laporan periode sama di DB */
+interface EisLepasInfo extends EisLepas {
+  adaLaporan: boolean;
+  unitLaporan: string | null;
+}
 
 interface UploadDialogProps {
   open: boolean;
@@ -46,6 +53,8 @@ export function UploadDialog({ open, onOpenChange, onSaved }: UploadDialogProps)
   const [memilih, setMemilih] = useState(false);
   const [menyimpan, setMenyimpan] = useState(false);
   const [groups, setGroups] = useState<ParsedGroup[] | null>(null);
+  const [eisLepas, setEisLepas] = useState<EisLepasInfo[] | null>(null);
+  const [menyimpanEis, setMenyimpanEis] = useState<string | null>(null);
   const [jumlahFile, setJumlahFile] = useState(0);
   const [replace, setReplace] = useState(false);
   const [adaKonflik, setAdaKonflik] = useState(false);
@@ -53,6 +62,8 @@ export function UploadDialog({ open, onOpenChange, onSaved }: UploadDialogProps)
 
   function reset() {
     setGroups(null);
+    setEisLepas(null);
+    setMenyimpanEis(null);
     setJumlahFile(0);
     setReplace(false);
     setAdaKonflik(false);
@@ -74,8 +85,10 @@ export function UploadDialog({ open, onOpenChange, onSaved }: UploadDialogProps)
         return;
       }
       const gs: ParsedGroup[] = data.groups;
-      if (gs.length === 0) {
-        toast.error("Tidak ada laporan AP2T yang terbaca dari file yang dipilih.");
+      const es: EisLepasInfo[] = data.eisLepas ?? [];
+      setEisLepas(es);
+      if (gs.length === 0 && es.length === 0) {
+        toast.error("Tidak ada laporan AP2T maupun file EIS yang terbaca dari file yang dipilih.");
         setMemilih(false);
         return;
       }
@@ -86,6 +99,40 @@ export function UploadDialog({ open, onOpenChange, onSaved }: UploadDialogProps)
     } catch {
       toast.error("Terjadi kesalahan jaringan saat mengunggah.");
       setMemilih(false);
+    }
+  }
+
+  /** Lampirkan file EIS (yang diunggah terpisah) ke laporan AP2T periode
+   *  sama yang sudah tersimpan di database. */
+  async function lampirkanEis(item: EisLepasInfo) {
+    if (item.bulan === null || item.tahun === null) return;
+    setMenyimpanEis(item.namaFile);
+    try {
+      const res = await fetch("/api/laporan/eis", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bulan: item.bulan, tahun: item.tahun, eis: item.eis }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Gagal melampirkan file EIS.");
+        return;
+      }
+      toast.success(
+        `EIS ${item.namaFile} tersimpan untuk laporan ${NAMA_BULAN[item.bulan - 1]} ${item.tahun}${data.ganti ? " (mengganti EIS lama)" : ""}`
+      );
+      // Hapus dari daftar lepas; bila tidak ada group lain, tutup dialog.
+      const sisa = (eisLepas ?? []).filter((e) => e.namaFile !== item.namaFile);
+      setEisLepas(sisa);
+      if ((groups ?? []).length === 0 && sisa.length === 0) {
+        reset();
+        onOpenChange(false);
+        onSaved();
+      }
+    } catch {
+      toast.error("Terjadi kesalahan jaringan saat melampirkan EIS.");
+    } finally {
+      setMenyimpanEis(null);
     }
   }
 
@@ -142,7 +189,7 @@ export function UploadDialog({ open, onOpenChange, onSaved }: UploadDialogProps)
           </DialogDescription>
         </DialogHeader>
 
-        {!groups ? (
+        {!groups && (!eisLepas || eisLepas.length === 0) ? (
           <div
             role="button"
             tabIndex={0}
@@ -178,10 +225,18 @@ export function UploadDialog({ open, onOpenChange, onSaved }: UploadDialogProps)
         ) : (
           <ScrollArea className="max-h-[55vh] pr-3">
             <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">
-                {jumlahFile} file terbaca, dikelompokkan menjadi {groups.length} periode.
-              </p>
-              {groups.map((g, gi) => {
+              {(groups ?? []).length > 0 && (
+                <p className="text-sm text-muted-foreground">
+                  {jumlahFile} file terbaca, dikelompokkan menjadi {groups!.length} periode.
+                </p>
+              )}
+              {(groups ?? []).length === 0 && (eisLepas ?? []).length > 0 && (
+                <p className="text-sm text-muted-foreground">
+                  {eisLepas!.length} file EIS terbaca. File EIS adalah lampiran rekonsiliasi
+                  laporan AP2T — pilih salah satu tindakan di bawah.
+                </p>
+              )}
+              {(groups ?? []).map((g, gi) => {
                 const v = hitungValidasi(g.bagian);
                 const grand = g.bagian.find((b) => b.tipe === "LAP1" && b.jenis === "TOTAL")
                   ?.baris.find((b) => b.jenisBaris === "total");
@@ -244,6 +299,58 @@ export function UploadDialog({ open, onOpenChange, onSaved }: UploadDialogProps)
                   </div>
                 );
               })}
+              {/* File EIS yang tidak berpasangan dengan AP2T di unggahan ini */}
+              {(eisLepas ?? []).length > 0 && (
+                <div className="space-y-3">
+                  <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
+                    <Paperclip className="h-4 w-4 text-sky-600" /> File EIS tanpa pasangan AP2T di unggahan ini
+                  </p>
+                  {(eisLepas ?? []).map((e, ei) => (
+                    <div key={ei} className="rounded-xl border border-sky-200 bg-sky-50/50 p-4">
+                      <p className="text-sm font-semibold text-slate-800">{e.namaFile}</p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {e.eis.baris.length} baris EIS TUL III-07 terbaca
+                        {e.bulan !== null
+                          ? ` · periode: ${e.tahun ? `${NAMA_BULAN[e.bulan - 1]} ${e.tahun}` : NAMA_BULAN[e.bulan - 1]} (dari nama file)`
+                          : " · periode tidak terdeteksi dari nama file"}
+                      </p>
+                      {e.adaLaporan && e.bulan !== null && (
+                        <Button
+                          size="sm"
+                          onClick={() => lampirkanEis(e)}
+                          disabled={menyimpanEis !== null}
+                          className="mt-3 bg-sky-600 font-semibold text-white hover:bg-sky-700"
+                        >
+                          {menyimpanEis === e.namaFile ? (
+                            <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Paperclip className="mr-1.5 h-3.5 w-3.5" />
+                          )}
+                          Lampirkan ke laporan {NAMA_BULAN[e.bulan - 1]} {e.tahun}
+                          {e.unitLaporan ? ` — ${e.unitLaporan}` : ""}
+                        </Button>
+                      )}
+                      {!e.adaLaporan && e.bulan !== null && (
+                        <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-700">
+                          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                          Laporan AP2T {NAMA_BULAN[e.bulan - 1]} {e.tahun ?? ""} belum ada di database.
+                          Unggah EIS ini bersama file Laporan 1 &amp; 2 AP2T (LPB / PASCA / TOTAL)
+                          bulan yang sama dalam satu unggahan — atau lampirkan setelah laporan
+                          AP2T periode tersebut tersimpan.
+                        </p>
+                      )}
+                      {e.bulan === null && (
+                        <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-700">
+                          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                          Periode tidak terbaca dari nama file. Beri nama file memuat bulan
+                          (mis. "EIS NOVEMBER 2026.xls"), atau unggah bersama file laporan
+                          AP2T bulan yang sama.
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
               {adaKonflik && (
                 <label className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">
                   <Checkbox checked={replace} onCheckedChange={(v) => setReplace(v === true)} />
@@ -256,17 +363,20 @@ export function UploadDialog({ open, onOpenChange, onSaved }: UploadDialogProps)
 
         <Separator />
         <div className="flex items-center justify-between gap-2">
-          <Button variant="ghost" onClick={() => (groups ? reset() : onOpenChange(false))}>
-            {groups ? "Pilih file lain" : "Batal"}
+          <Button
+            variant="ghost"
+            onClick={() => ((groups ?? []).length > 0 || (eisLepas ?? []).length > 0 ? reset() : onOpenChange(false))}
+          >
+            {(groups ?? []).length > 0 || (eisLepas ?? []).length > 0 ? "Pilih file lain" : "Batal"}
           </Button>
-          {groups && (
+          {(groups ?? []).length > 0 && (
             <Button
               onClick={simpan}
               disabled={menyimpan}
               className="bg-[#FFD400] font-semibold text-[#0f172a] hover:bg-[#f1c800]"
             >
               {menyimpan ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
-              Simpan {groups.length > 1 ? `${groups.length} periode` : "Laporan"}
+              Simpan {groups!.length > 1 ? `${groups!.length} periode` : "Laporan"}
             </Button>
           )}
         </div>

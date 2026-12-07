@@ -10,6 +10,7 @@ import {
   BarisAp2t,
   EisBarisParsed,
   EisParsed,
+  EisLepas,
   JenisBagian,
   ParsedGroup,
   TipeLap,
@@ -378,19 +379,46 @@ function parseEisFile(name: string, buffer: Buffer): { ok: true; eis: EisParsed 
 
 // ---------------- Grup per periode ----------------
 
+/** Singkatan 3 huruf nama bulan Indonesia — mendeteksi periode dari NAMA FILE
+ *  EIS seperti "nov.xls", "EIS OKT 2026.xlsx", "des.xls". */
+const SINGKAT_BULAN: Record<string, number> = {
+  JAN: 1, FEB: 2, MAR: 3, APR: 4, MEI: 5, JUN: 6,
+  JUL: 7, AGU: 8, AGT: 8, SEP: 9, OKT: 10, NOV: 11, DES: 12,
+};
+
 function bulanDariNamaFile(name: string): { bulan: number | null; tahun: number | null } {
   const up = name.toUpperCase();
+  // 1) Nama lengkap + tahun: "EIS NOVEMBER 2026.xls"
   for (const [nm, no] of Object.entries(NAMA_BULAN_MAP)) {
     const re = new RegExp(`${nm}\\s+(\\d{4})`);
     const m = up.match(re);
     if (m) return { bulan: no, tahun: Number(m[1]) };
   }
+  // 2) Nama lengkap tanpa tahun: "EIS NOVEMBER.xls"
+  for (const [nm, no] of Object.entries(NAMA_BULAN_MAP)) {
+    if (new RegExp(`\\b${nm}\\b`).test(up)) return { bulan: no, tahun: null };
+  }
+  // 3) Singkatan 3 huruf (tahun opsional): "nov.xls", "EIS OKT 2026"
+  for (const [nm, no] of Object.entries(SINGKAT_BULAN)) {
+    if (new RegExp(`\\b${nm}\\b`).test(up)) {
+      const y = up.match(/\b(20\d{2})\b/);
+      return { bulan: no, tahun: y ? Number(y[1]) : null };
+    }
+  }
   return { bulan: null, tahun: null };
 }
 
-export function parseFiles(files: { name: string; buffer: Buffer }[]): ParsedGroup[] {
+/** Hasil parse: group laporan per periode + file EIS yang tidak mendapat
+ *  pasangan AP2T dalam batch unggahan ini ("EIS lepas"). EIS lepas TIDAK
+ *  ditolak — antarmuka menawarkan melampirkannya ke laporan yang sudah
+ *  tersimpan di database untuk periode yang sama. */
+export function parseFiles(files: {
+  name: string;
+  buffer: Buffer;
+}[]): { groups: ParsedGroup[]; eisLepas: EisLepas[] } {
   const groups: ParsedGroup[] = [];
   const eisPending: EisParsed[] = [];
+  const eisLepas: EisLepas[] = [];
   const warnings: string[] = [];
 
   for (const f of files) {
@@ -435,15 +463,34 @@ export function parseFiles(files: { name: string; buffer: Buffer }[]): ParsedGro
     g.files.push(f.name);
   }
 
-  // Pasangkan file EIS dengan grup periode yang sama
+  // Pasangkan file EIS dengan grup periode yang sama.
+  // EIS tanpa pasangan TIDAK dibuang: masuk eisLepas agar tetap bisa
+  // dilampirkan ke laporan periode sama yang sudah ada di database.
   for (const eis of eisPending) {
     const { bulan, tahun } = bulanDariNamaFile(eis.namaFile);
-    const g = groups.find((x) => (bulan === null || x.bulan === bulan) && (tahun === null || x.tahun === tahun));
+    let g: ParsedGroup | undefined;
+    if (bulan !== null) {
+      // Periode terbaca dari nama file: cari group bulan sama (tahun ikut bila ada).
+      g = groups.find((x) => x.bulan === bulan && (tahun === null || x.tahun === tahun));
+    } else if (groups.length === 1) {
+      // Nama file tanpa periode + hanya satu group di batch: pasangkan ke situ.
+      g = groups[0];
+    }
     if (g) {
-      if (!g.eis) g.eis = eis;
-      else warnings.push(`Ada lebih dari satu file EIS untuk periode ${g.bulan}/${g.tahun}; hanya yang pertama dipakai.`);
+      if (!g.eis) {
+        g.eis = eis;
+      } else {
+        warnings.push(`Ada lebih dari satu file EIS untuk periode ${g.bulan}/${g.tahun}; hanya yang pertama dipakai.`);
+        eisLepas.push({ namaFile: eis.namaFile, bulan, tahun, alasan: "duplikat", eis });
+      }
     } else {
-      warnings.push(`File EIS "${eis.namaFile}" tidak punya pasangan laporan AP2T periode sama; dilewati.`);
+      eisLepas.push({
+        namaFile: eis.namaFile,
+        bulan,
+        tahun,
+        alasan: bulan === null ? "nama-file-tanpa-periode" : "belum-ada-laporan-ap2t",
+        eis,
+      });
     }
   }
 
@@ -456,5 +503,5 @@ export function parseFiles(files: { name: string; buffer: Buffer }[]): ParsedGro
     g.bagian.sort((a, b) => (urut[`${a.tipe}-${a.jenis}`] ?? 99) - (urut[`${b.tipe}-${b.jenis}`] ?? 99));
     g.warnings = [...warnings, ...g.warnings];
   }
-  return groups;
+  return { groups, eisLepas };
 }

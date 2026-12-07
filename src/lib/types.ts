@@ -108,6 +108,18 @@ export interface ParsedGroup {
   files: string[];
 }
 
+/** File EIS yang terbaca valid tetapi tidak mendapat pasangan laporan AP2T
+ *  dalam satu unggahan. Periode diambil dari nama file (mis. "nov.xls" ->
+ *  November). Bisa dilampirkan ke laporan periode sama yang sudah ada di DB. */
+export interface EisLepas {
+  namaFile: string;
+  bulan: number | null;
+  tahun: number | null;
+  /** belum-ada-laporan-ap2t | nama-file-tanpa-periode | duplikat */
+  alasan: string;
+  eis: EisParsed;
+}
+
 // ---------- Bentuk API ----------
 
 export interface LaporanRingkas {

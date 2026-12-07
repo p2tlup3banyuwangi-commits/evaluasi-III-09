@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSesiRequest } from "@/lib/auth";
 import { parseFiles } from "@/lib/parse-ap2t";
+import { db } from "@/lib/db";
 
 export const maxDuration = 60;
 
-/** POST parse file Excel yang diunggah, tanpa menyimpan. Login (admin/ULP) required. */
+/** POST parse file Excel yang diunggah, tanpa menyimpan. Login (admin/ULP) required.
+ *  Balasan: groups (laporan AP2T terbaca) + eisLepas (file EIS yang tidak
+ *  berpasangan di batch ini — lengkap dengan status apakah laporan periode
+ *  sama sudah tersimpan di database, sehingga EIS bisa dilampirkan). */
 export async function POST(request: NextRequest) {
   if (!getSesiRequest(request)) {
     return NextResponse.json({ error: "Silakan login terlebih dahulu untuk mengunggah laporan." }, { status: 401 });
@@ -34,6 +38,29 @@ export async function POST(request: NextRequest) {
     buffers.push({ name: f.name, buffer: Buffer.from(await f.arrayBuffer()) });
   }
 
-  const groups = parseFiles(buffers);
-  return NextResponse.json({ groups, jumlahFile: files.length });
+  const { groups, eisLepas } = parseFiles(buffers);
+
+  // Untuk tiap EIS lepas: cek apakah laporan periode sama sudah ada di database
+  // (EIS bisa langsung dilampirkan ke laporan itu). Bila tahun tidak terbaca dari
+  // nama file (mis. "nov.xls"), cari laporan bulan sama tahun terbaru.
+  const eisLepasInfo = await Promise.all(
+    eisLepas.map(async (e) => {
+      if (e.bulan === null) {
+        return { ...e, adaLaporan: false, unitLaporan: null as string | null };
+      }
+      const laporan = await db.laporan.findFirst({
+        where: e.tahun === null ? { bulan: e.bulan } : { bulan: e.bulan, tahun: e.tahun },
+        select: { unit: true, tahun: true, eis: { select: { id: true } } },
+        orderBy: [{ tahun: "desc" }, { uploadedAt: "desc" }],
+      });
+      return {
+        ...e,
+        tahun: laporan?.tahun ?? e.tahun,
+        adaLaporan: Boolean(laporan),
+        unitLaporan: laporan?.unit ?? null,
+      };
+    })
+  );
+
+  return NextResponse.json({ groups, eisLepas: eisLepasInfo, jumlahFile: files.length });
 }

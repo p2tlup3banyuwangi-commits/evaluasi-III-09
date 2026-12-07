@@ -89,6 +89,13 @@ export async function POST(request: NextRequest) {
   const tersimpan: { id: string; bulan: number; tahun: number; unit: string }[] = [];
   for (const g of groups) {
     await db.$transaction(async (tx) => {
+      // Simpan EIS lama bila ada: saat menimpa laporan dengan file AP2T tanpa
+      // EIS baru, EIS yang sudah dilampirkan sebelumnya TIDAK ikut hilang.
+      const lama = await tx.laporan.findFirst({
+        where: { tahun: g.tahun, bulan: g.bulan, unit: g.unit },
+        include: { eis: { include: { baris: true } } },
+      });
+      const eisLama = lama?.eis ?? null;
       await tx.laporan.deleteMany({ where: { tahun: g.tahun, bulan: g.bulan, unit: g.unit } });
       const laporan = await tx.laporan.create({
         data: {
@@ -137,59 +144,69 @@ export async function POST(request: NextRequest) {
               },
             })),
           },
-          eis: g.eis
+          // EIS yang dipakai: file EIS baru bila ada, kalau tidak EIS lama dipertahankan.
+          ...(g.eis || eisLama
             ? {
-                create: {
-                  namaFile: g.eis.namaFile,
-                  iii07NormalPlg: sanit(g.eis.iii07NormalPlg),
-                  iii07NormalTot: sanit(g.eis.iii07NormalTot),
-                  subTotal1Plg: sanit(g.eis.subTotal1Plg),
-                  subTotal1Kwh: sanit(g.eis.subTotal1Kwh),
-                  subTotal1Tot: sanit(g.eis.subTotal1Tot),
-                  subTotal2Plg: sanit(g.eis.subTotal2Plg),
-                  subTotal2Kwh: sanit(g.eis.subTotal2Kwh),
-                  subTotal2Tot: sanit(g.eis.subTotal2Tot),
-                  nettoPlg: sanit(g.eis.nettoPlg),
-                  nettoKwh: sanit(g.eis.nettoKwh),
-                  nettoTot: sanit(g.eis.nettoTot),
-                  iii09Hal1Plg: sanit(g.eis.iii09Hal1Plg),
-                  iii09Hal1Kwh: sanit(g.eis.iii09Hal1Kwh),
-                  iii09Hal1Beban: sanit(g.eis.iii09Hal1Beban),
-                  iii09Hal1KwhRp: sanit(g.eis.iii09Hal1KwhRp),
-                  iii09Hal1KvarhRp: sanit(g.eis.iii09Hal1KvarhRp),
-                  iii09Hal1Tot: sanit(g.eis.iii09Hal1Tot),
-                  selisihPlg: sanit(g.eis.selisihPlg),
-                  selisihKwh: sanit(g.eis.selisihKwh),
-                  selisihTot: sanit(g.eis.selisihTot),
-                  ytdLaluPlg: sanit(g.eis.ytdLaluPlg),
-                  ytdLaluKwh: sanit(g.eis.ytdLaluKwh),
-                  ytdLaluTot: sanit(g.eis.ytdLaluTot),
-                  ytdIniPlg: sanit(g.eis.ytdIniPlg),
-                  ytdIniKwh: sanit(g.eis.ytdIniKwh),
-                  ytdIniTot: sanit(g.eis.ytdIniTot),
-                  penerimaanRealKwh: sanit(g.eis.penerimaanRealKwh),
-                  penerimaanRealTot: sanit(g.eis.penerimaanRealTot),
-                  saldoDiMukaTot: sanit(g.eis.saldoDiMukaTot),
-                  lpbSkdirTot: sanit(g.eis.lpbSkdirTot),
-                  tokenPpobTot: sanit(g.eis.tokenPpobTot),
-                  baris: {
-                    create: g.eis.baris.slice(0, 300).map((r) => ({
-                      nomor: Math.round(r.nomor),
-                      keterangan: r.keterangan,
-                      seksi: r.seksi,
-                      jmlPlg: sanit(r.jmlPlg),
-                      jmlDaya: sanit(r.jmlDaya),
-                      jmlKwh: sanit(r.jmlKwh),
-                      kelBkvarh: sanit(r.kelBkvarh),
-                      rpBeban: sanit(r.rpBeban),
-                      rpKwh: sanit(r.rpKwh),
-                      rpKvarh: sanit(r.rpKvarh),
-                      rpPtl: sanit(r.rpPtl),
-                    })),
-                  },
+                eis: {
+                  create: (() => {
+                    const e = g.eis ?? {
+                      namaFile: eisLama!.namaFile,
+                      ...(eisLama as unknown as Record<string, number | undefined>),
+                      baris: eisLama!.baris as unknown as import("@/lib/types").EisBarisParsed[],
+                    };
+                    return {
+                      namaFile: e.namaFile,
+                      iii07NormalPlg: sanit(e.iii07NormalPlg),
+                      iii07NormalTot: sanit(e.iii07NormalTot),
+                      subTotal1Plg: sanit(e.subTotal1Plg),
+                      subTotal1Kwh: sanit(e.subTotal1Kwh),
+                      subTotal1Tot: sanit(e.subTotal1Tot),
+                      subTotal2Plg: sanit(e.subTotal2Plg),
+                      subTotal2Kwh: sanit(e.subTotal2Kwh),
+                      subTotal2Tot: sanit(e.subTotal2Tot),
+                      nettoPlg: sanit(e.nettoPlg),
+                      nettoKwh: sanit(e.nettoKwh),
+                      nettoTot: sanit(e.nettoTot),
+                      iii09Hal1Plg: sanit(e.iii09Hal1Plg),
+                      iii09Hal1Kwh: sanit(e.iii09Hal1Kwh),
+                      iii09Hal1Beban: sanit(e.iii09Hal1Beban),
+                      iii09Hal1KwhRp: sanit(e.iii09Hal1KwhRp),
+                      iii09Hal1KvarhRp: sanit(e.iii09Hal1KvarhRp),
+                      iii09Hal1Tot: sanit(e.iii09Hal1Tot),
+                      selisihPlg: sanit(e.selisihPlg),
+                      selisihKwh: sanit(e.selisihKwh),
+                      selisihTot: sanit(e.selisihTot),
+                      ytdLaluPlg: sanit(e.ytdLaluPlg),
+                      ytdLaluKwh: sanit(e.ytdLaluKwh),
+                      ytdLaluTot: sanit(e.ytdLaluTot),
+                      ytdIniPlg: sanit(e.ytdIniPlg),
+                      ytdIniKwh: sanit(e.ytdIniKwh),
+                      ytdIniTot: sanit(e.ytdIniTot),
+                      penerimaanRealKwh: sanit(e.penerimaanRealKwh),
+                      penerimaanRealTot: sanit(e.penerimaanRealTot),
+                      saldoDiMukaTot: sanit(e.saldoDiMukaTot),
+                      lpbSkdirTot: sanit(e.lpbSkdirTot),
+                      tokenPpobTot: sanit(e.tokenPpobTot),
+                      baris: {
+                        create: e.baris.slice(0, 300).map((r) => ({
+                          nomor: Math.round(Number(r.nomor) || 0),
+                          keterangan: r.keterangan,
+                          seksi: r.seksi,
+                          jmlPlg: sanit(r.jmlPlg),
+                          jmlDaya: sanit(r.jmlDaya),
+                          jmlKwh: sanit(r.jmlKwh),
+                          kelBkvarh: sanit(r.kelBkvarh),
+                          rpBeban: sanit(r.rpBeban),
+                          rpKwh: sanit(r.rpKwh),
+                          rpKvarh: sanit(r.rpKvarh),
+                          rpPtl: sanit(r.rpPtl),
+                        })),
+                      },
+                    };
+                  })(),
                 },
               }
-            : undefined,
+            : {}),
         },
       });
       tersimpan.push({ id: laporan.id, bulan: laporan.bulan, tahun: laporan.tahun, unit: laporan.unit });
