@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { isAdminRequest } from "@/lib/auth";
+import { getSesiRequest, isAdminRequest } from "@/lib/auth";
 import { hitungValidasi } from "@/lib/evaluasi";
 import { BagianAp2t, EisParsed, LaporanDetail } from "@/lib/types";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-/** GET detail lengkap satu laporan (publik) */
-export async function GET(_request: NextRequest, ctx: Ctx) {
+/** GET detail lengkap satu laporan — wajib login */
+export async function GET(request: NextRequest, ctx: Ctx) {
+  if (!getSesiRequest(request)) {
+    return NextResponse.json({ error: "Silakan login terlebih dahulu." }, { status: 401 });
+  }
   const { id } = await ctx.params;
   const l = await db.laporan.findUnique({
     where: { id },

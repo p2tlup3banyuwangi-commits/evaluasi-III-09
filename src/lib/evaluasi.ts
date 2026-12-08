@@ -121,9 +121,11 @@ export function buatSorotan(detail: LaporanDetail): { ikon: "zap" | "users" | "t
   if (eis?.ytdIniTot && eis?.ytdLaluTot) {
     const delta = eis.ytdIniTot - eis.ytdLaluTot;
     const tumbuh = eis.ytdLaluTot > 0 ? (100 * delta / eis.ytdLaluTot) : 0;
+    const tanda = delta >= 0 ? "bertambah" : "berkurang";
+    const tandaPct = tumbuh >= 0 ? "+" : "";
     hasil.push({
       ikon: "trend",
-      teks: `Kumulatif s/d bulan ini Rp ${(eis.ytdIniTot / 1e12).toLocaleString("id-ID", { maximumFractionDigits: 2 })} T, bertambah Rp ${(delta / 1e9).toLocaleString("id-ID", { maximumFractionDigits: 1 })} M (+${tumbuh.toFixed(1)}%) dari kumulatif bulan lalu; konsisten dengan penjualan bulan ini.`,
+      teks: `Kumulatif s/d bulan ini Rp ${(eis.ytdIniTot / 1e12).toLocaleString("id-ID", { maximumFractionDigits: 2 })} T, ${tanda} Rp ${(Math.abs(delta) / 1e9).toLocaleString("id-ID", { maximumFractionDigits: 1 })} M (${tandaPct}${tumbuh.toFixed(1)}%) dari kumulatif bulan lalu.`,
     });
   }
   // Rekonsiliasi EIS
@@ -136,7 +138,13 @@ export function buatSorotan(detail: LaporanDetail): { ikon: "zap" | "users" | "t
     }
   }
   // Validasi internal
-  if (detail.validasi.adaTotalUpload && detail.validasi.ok) {
+  // "Lulus" hanya boleh dinyatakan bila LPB & PASCA ada dan benar-benar dibandingkan
+  // (hitungValidasi mengembalikan ok=true bila salah satunya tidak ada).
+  if (detail.validasi.adaTotalUpload && !lpbG) {
+    hasil.push({ ikon: "alert", teks: "Validasi TOTAL tidak dapat dilakukan: bagian LPB belum tersedia di laporan ini." });
+  } else if (detail.validasi.adaTotalUpload && !pasG) {
+    hasil.push({ ikon: "alert", teks: "Validasi TOTAL tidak dapat dilakukan: bagian Pascabayar belum tersedia di laporan ini." });
+  } else if (detail.validasi.adaTotalUpload && detail.validasi.ok) {
     hasil.push({ ikon: "check", teks: "Validasi internal lulus: file TOTAL benar-benar sama dengan LPB + PASCA di semua golongan." });
   } else if (detail.validasi.adaTotalUpload) {
     const beda = detail.validasi.utama.filter((x) => !x.ok).length + detail.validasi.kategori.filter((x) => !x.ok).length;

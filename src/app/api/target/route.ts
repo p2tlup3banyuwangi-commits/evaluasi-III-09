@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { isAdminRequest } from "@/lib/auth";
+import { getSesiRequest, isAdminRequest } from "@/lib/auth";
 
 /** GET semua target: tanpa parameter = semua tahun; ?tahun=2026 = satu tahun */
 export async function GET(request: NextRequest) {
+  if (!getSesiRequest(request)) {
+    return NextResponse.json({ error: "Silakan login terlebih dahulu." }, { status: 401 });
+  }
   const tahunParam = request.nextUrl.searchParams.get("tahun");
   if (!tahunParam) {
     const targets = await db.target.findMany({

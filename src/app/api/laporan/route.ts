@@ -3,8 +3,11 @@ import { db } from "@/lib/db";
 import { getSesiRequest } from "@/lib/auth";
 import { ParsedGroup } from "@/lib/types";
 
-/** GET daftar laporan (ringkas) untuk pilihan periode & tren */
-export async function GET() {
+/** GET daftar laporan (ringkas) untuk pilihan periode & tren — wajib login */
+export async function GET(request: NextRequest) {
+  if (!getSesiRequest(request)) {
+    return NextResponse.json({ error: "Silakan login terlebih dahulu." }, { status: 401 });
+  }
   const laporans = await db.laporan.findMany({
     orderBy: [{ tahun: "desc" }, { bulan: "desc" }],
     include: {

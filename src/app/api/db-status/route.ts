@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
     terhubung,
     provider: url.startsWith("postgresql://") || url.startsWith("postgres://") ? "postgresql" : "sqlite",
     // host hanya ditampilkan untuk admin (keamanan)
-    host: sesi ? `${host}:${port}` : undefined,
+    host: sesi?.role === "ADMIN" ? `${host}:${port}` : undefined,
     supabase: /supabase\.(co|com|net)/i.test(host),
   });
 }

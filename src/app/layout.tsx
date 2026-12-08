@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
@@ -13,7 +13,27 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#0f172a",
+};
+
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "https://evaluasitiganolsembilan.vercel.app"
+  ),
+  applicationName: "Portal Evaluasi TUL III-09",
+  // Portal internal berisi data penjualan: jangan diindeks mesin pencari
+  robots: { index: false, follow: false },
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    siteName: "Portal Evaluasi TUL III-09",
+    title: "Dashboard Evaluasi TUL III-09",
+    description:
+      "Evaluasi Laporan Penjualan Tenaga Listrik TUL III-09: LPB vs Pascabayar, validasi TOTAL, dan rekonsiliasi EIS.",
+  },
   title: "Dashboard Evaluasi TUL III-09",
   description:
     "Dashboard evaluasi Laporan Penjualan Tenaga Listrik (TUL III-09) AP2T Versi Pusat — unggah Excel bulanan, analisis LPB vs Pascabayar, validasi TOTAL, dan rekonsiliasi EIS.",

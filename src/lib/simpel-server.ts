@@ -23,8 +23,9 @@
 import * as https from "node:https";
 
 const SIMPEL_URL = (process.env.SIMPEL_URL || "https://194.233.74.59").replace(/\/+$/, "");
-const SIMPEL_USER = process.env.SIMPEL_USER || "Banyuwangi";
-const SIMPEL_PASSWORD = process.env.SIMPEL_PASSWORD || "pln";
+// Kredensial WAJIB dari env (SIMPEL_USER & SIMPEL_PASSWORD) — jangan ditulis di kode/repo.
+const SIMPEL_USER = process.env.SIMPEL_USER || "";
+const SIMPEL_PASSWORD = process.env.SIMPEL_PASSWORD || "";
 const BATAS_WAKTU_MS = 20_000;
 const UMUR_TOKEN_MS = 23 * 60 * 60 * 1000; // token SIMPEL berlaku 24 jam (teori)
 const TTL_DATA_MS = 5 * 60 * 1000;
@@ -122,6 +123,7 @@ function permintaan(
  *  `paksaBaru` melewati cache — dipakai sebelum setiap singkron. */
 async function masuk(paksaBaru = false): Promise<string | null> {
   if (!paksaBaru && sesi && Date.now() - sesi.pada < UMUR_TOKEN_MS) return sesi.token;
+  if (!SIMPEL_USER || !SIMPEL_PASSWORD) return null; // env belum diisi
   try {
     const { status, teks } = await permintaan("/api/auth/login", {
       metode: "POST",
