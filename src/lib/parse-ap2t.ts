@@ -174,7 +174,7 @@ function parseAp2tBagian(
     for (const [colStr, field] of Object.entries(nomor.colMap)) {
       if (field === "label") continue;
       const v = num(row[Number(colStr)]);
-      if (v !== undefined) (baris as Record<string, unknown>)[field] = v;
+      if (v !== undefined) Object.assign(baris, { [field]: v });
     }
     out.push(baris);
     if (kl.jenisBaris === "total") break; // grand JUMLAH = akhir tabel
@@ -223,7 +223,7 @@ function gabung(lpb: BarisAp2t[], pasca: BarisAp2t[], fields: (keyof BarisAp2t)[
       const target = byLabel.get(key)!;
       for (const f of fields) {
         const v = (b[f] as number | undefined) ?? 0;
-        (target as Record<string, unknown>)[f] = ((target[f] as number | undefined) ?? 0) + v;
+        Object.assign(target, { [f]: ((target[f] as number | undefined) ?? 0) + v });
       }
     }
   }
@@ -368,7 +368,7 @@ function parseEisFile(name: string, buffer: Buffer): { ok: true; eis: EisParsed 
     for (const [ci, f] of pasang) {
       if (ci < 0) continue;
       const v = num(row[ci]);
-      if (v !== undefined) (baris as Record<string, unknown>)[f] = v;
+      if (v !== undefined) Object.assign(baris, { [f]: v });
     }
     eis.baris.push(baris);
     setValue(baris);
