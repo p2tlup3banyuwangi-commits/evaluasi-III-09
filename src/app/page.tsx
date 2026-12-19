@@ -28,6 +28,7 @@ import { PerbandinganPanel } from "@/components/portal/perbandingan-panel";
 import { KinerjaPanel } from "@/components/portal/kinerja-panel";
 import { AsistenAi } from "@/components/portal/asisten-ai";
 import { UserMenu, LABEL_ROLE } from "@/components/portal/user-menu";
+import { ThemeMenu } from "@/components/portal/theme-menu";
 import { LaporanRingkas } from "@/lib/types";
 
 interface InfoUser {
@@ -60,7 +61,7 @@ export default function Home() {
 
   // Periode GLOBAL: bulan & tahun dipisah. Semua data terhubung mengikutinya.
   // Bila pengguna belum memilih manual, periode otomatis mengikuti laporan terbaru
-  // (diturunkan saat render, tanpa efek — lihat periodeEfektif).
+  // (diturunkan saat render, tanpa efek â€” lihat periodeEfektif).
   const [bulanPilih, setBulanPilih] = useState<number | null>(null);
   const [tahunPilih, setTahunPilih] = useState<number | null>(null);
 
@@ -113,7 +114,7 @@ export default function Home() {
   }, [cekAuth, muatData, muatTarget, muatStatusDb]);
 
   // Periode efektif: pilihan manual pengguna, kalau tidak DEFAULT N-1
-  // (bulan sebelum bulan berjalan — mis. Desember 2026 -> November 2026).
+  // (bulan sebelum bulan berjalan â€” mis. Desember 2026 -> November 2026).
   // Bulan & tahun dipilih TERPISAH di PeriodeBar.
   const periodeEfektif = useMemo(() => {
     if (bulanPilih !== null && tahunPilih !== null) {
@@ -144,11 +145,11 @@ export default function Home() {
   // Layar pemuatan awal
   if (memuatAwal) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-gradient-to-br from-[#0b1b34] via-[#0f172a] to-[#133072]">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-gradient-to-br from-white via-white to-white">
         <div className="flex h-16 w-16 animate-pulse items-center justify-center rounded-2xl bg-[#FFD400] shadow-2xl shadow-amber-500/30">
           <Zap className="h-9 w-9 text-[#0f172a]" fill="#0f172a" />
         </div>
-        <p className="text-sm font-medium tracking-wide text-slate-300">
+        <p className="text-sm font-medium tracking-wide text-foreground">
           Memuat Dashboard Evaluasi TUL III-09...
         </p>
         <Toaster position="top-center" richColors />
@@ -177,12 +178,12 @@ export default function Home() {
   const adaLaporan = laporanList.length > 0;
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-100/70">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Toaster position="top-center" richColors />
 
       {/* Header */}
-      <header className="no-print sticky top-0 z-40 bg-gradient-to-r from-[#0b1b34] via-[#0f172a] to-[#133072] text-white shadow-md">
-        <div className="pointer-events-none absolute -top-20 left-1/3 h-44 w-72 rounded-full bg-[#FFD400]/10 blur-3xl" />
+      <header className="no-print sticky top-0 z-40 bg-gradient-to-r from-white via-white to-white text-black shadow-sm border-b">
+        <div className="pointer-events-none absolute -top-20 left-1/3 h-44 w-72 rounded-full bg-amber-50 blur-3xl" />
         <div className="relative mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FFD400] shadow-inner">
@@ -192,17 +193,17 @@ export default function Home() {
               <h1 className="text-lg font-bold leading-tight sm:text-xl">
                 Dashboard Evaluasi TUL III-09
               </h1>
-              <p className="text-xs text-slate-300 sm:text-sm">
-                Laporan Penjualan Tenaga Listrik Versi Pusat · AP2T — LPB, Pascabayar &amp; Total
+              <p className="text-xs text-black sm:text-sm">
+                Laporan Penjualan Tenaga Listrik Versi Pusat Â· AP2T â€” LPB, Pascabayar &amp; Total
               </p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="hidden items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 md:inline-flex">
+            <span className="hidden items-center gap-2 rounded-full bg-white px-3 py-1.5 md:inline-flex">
               <span
                 className={`h-2 w-2 rounded-full ${statusDb?.terhubung ? "bg-emerald-400" : "bg-red-400"}`}
               />
-              <span className="text-xs text-slate-200">
+              <span className="text-xs text-black">
                 {statusDb?.terhubung
                   ? statusDb.supabase
                     ? "Supabase PostgreSQL"
@@ -211,14 +212,14 @@ export default function Home() {
               </span>
             </span>
             {!isAdmin && (
-              <span className="hidden items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-xs text-slate-200 sm:inline-flex">
+              <span className="hidden items-center gap-1 rounded-full bg-white px-3 py-1 text-xs text-black sm:inline-flex">
                 <ShieldCheck className="h-3.5 w-3.5 text-sky-300" />
                 {LABEL_ROLE[user.role]}
-                {user.ulp ? ` · ${user.ulp}` : ""}
+                {user.ulp ? ` Â· ${user.ulp}` : ""}
               </span>
             )}
             {isAdmin && (
-              <span className="hidden items-center gap-1 rounded-full bg-[#FFD400]/15 px-3 py-1 text-xs font-medium text-[#FFD400] sm:inline-flex">
+              <span className="hidden items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-black sm:inline-flex">
                 <ShieldCheck className="h-3.5 w-3.5" /> {LABEL_ROLE.ADMIN}
               </span>
             )}
@@ -227,7 +228,7 @@ export default function Home() {
                 variant="outline"
                 size="sm"
                 onClick={() => setUsersOpen(true)}
-                className="border-slate-600 bg-transparent text-slate-200 hover:bg-slate-800 hover:text-white"
+                className="border-slate-300 bg-white text-black hover:bg-white hover:text-black"
               >
                 <Users className="mr-1.5 h-4 w-4" /> Pengguna
               </Button>
@@ -237,7 +238,7 @@ export default function Home() {
                 variant="outline"
                 size="sm"
                 onClick={() => setTargetOpen(true)}
-                className="border-slate-600 bg-transparent text-slate-200 hover:bg-slate-800 hover:text-white"
+                className="border-slate-300 bg-white text-black hover:bg-white hover:text-black"
               >
                 <TargetIcon className="mr-1.5 h-4 w-4" /> Target
               </Button>
@@ -246,7 +247,7 @@ export default function Home() {
               variant="outline"
               size="sm"
               onClick={() => setSpreadsheetOpen(true)}
-              className="border-slate-600 bg-transparent text-slate-200 hover:bg-slate-800 hover:text-white"
+              className="border-slate-300 bg-white text-black hover:bg-white hover:text-black"
             >
               <Link2 className="mr-1.5 h-4 w-4" /> Konek Sheets
             </Button>
@@ -254,7 +255,7 @@ export default function Home() {
               variant="outline"
               size="sm"
               onClick={() => setKinerjaOpen(true)}
-              className="border-slate-600 bg-transparent text-slate-200 hover:bg-slate-800 hover:text-white"
+              className="border-slate-300 bg-white text-black hover:bg-white hover:text-black"
             >
               <Gauge className="mr-1.5 h-4 w-4" /> Kinerja KPI
             </Button>
@@ -262,10 +263,11 @@ export default function Home() {
               variant="outline"
               size="sm"
               onClick={() => setBandingOpen(true)}
-              className="border-slate-600 bg-transparent text-slate-200 hover:bg-slate-800 hover:text-white"
+              className="border-slate-300 bg-white text-black hover:bg-white hover:text-black"
             >
               <GitCompareArrows className="mr-1.5 h-4 w-4" /> Perbandingan MoM
             </Button>
+            <ThemeMenu />
             <UserMenu
               user={{ nama: user.nama, username: user.username, role: user.role, ulp: user.ulp }}
               isAdmin={isAdmin}
@@ -276,7 +278,7 @@ export default function Home() {
               <Button
                 size="sm"
                 onClick={() => setAiOpen(true)}
-                className="bg-gradient-to-r from-[#b78900] to-[#d4a017] font-semibold text-white shadow-md transition hover:opacity-90"
+                className="bg-gradient-to-r from-[#b78900] to-[#d4a017] font-semibold text-black shadow-sm border-b transition hover:opacity-90"
               >
                 <Sparkles className="mr-1.5 h-4 w-4" /> Asisten AI
               </Button>
@@ -295,7 +297,7 @@ export default function Home() {
 
       {/* Konten */}
       <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-5 sm:px-4">
-        {/* Pemilih periode GLOBAL — bulan & tahun terpisah, diikuti semua data */}
+        {/* Pemilih periode GLOBAL â€” bulan & tahun terpisah, diikuti semua data */}
         <PeriodeBar
           bulan={bulan}
           tahun={tahun}
@@ -317,23 +319,23 @@ export default function Home() {
             </p>
             <ol className="mx-auto mt-6 max-w-md space-y-2 rounded-xl bg-slate-50 p-4 text-left text-sm">
               <li className="flex gap-2">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0f172a] text-xs font-bold text-[#FFD400]">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-black">
                   1
                 </span>
                 Klik <span className="font-medium">Unggah Excel</span> lalu pilih semua file laporan
                 bulan berjalan sekaligus (.xls / .xlsx).
               </li>
               <li className="flex gap-2">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0f172a] text-xs font-bold text-[#FFD400]">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-black">
                   2
                 </span>
                 Periksa hasil pembacaan &amp; validasi TOTAL = LPB + Pasca.
               </li>
               <li className="flex gap-2">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0f172a] text-xs font-bold text-[#FFD400]">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-black">
                   3
                 </span>
-                Simpan — dashboard evaluasi langsung terbentuk.
+                Simpan â€” dashboard evaluasi langsung terbentuk.
               </li>
             </ol>
           </div>
@@ -352,21 +354,21 @@ export default function Home() {
           />
         )}
 
-        {/* Data real-time dari Google Sheets yang terhubung — ikut periode terpilih.
+        {/* Data real-time dari Google Sheets yang terhubung â€” ikut periode terpilih.
             Diletakkan PALING BAWAH (di bawah dashboard AP2T) sesuai susunan yang diminta. */}
         <SpreadsheetDashboard bulan={bulan} tahun={tahun} onBukaKelola={() => setSpreadsheetOpen(true)} />
 
-        {/* Data real-time dari aplikasi SIMPEL-S (monitoring susut PLN) — ikut periode terpilih.
+        {/* Data real-time dari aplikasi SIMPEL-S (monitoring susut PLN) â€” ikut periode terpilih.
             Singkron selalu LOGIN dulu ke SIMPEL-S lalu memilih periode evaluasi mendetail. */}
         <SimpelDashboard bulan={bulan} tahun={tahun} />
       </main>
 
       {/* Footer */}
-      <footer className="mt-auto bg-[#0f172a] text-slate-300">
+      <footer className="mt-auto bg-white text-black border-t">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-1 px-4 py-4 text-xs sm:flex-row">
           <p className="flex items-center gap-1.5">
-            <Zap className="h-3.5 w-3.5 text-[#FFD400]" fill="#FFD400" />
-            Dashboard Evaluasi TUL III-09 — Laporan Penjualan Tenaga Listrik
+            <Zap className="h-3.5 w-3.5 text-black" fill="#FFD400" />
+            Dashboard Evaluasi TUL III-09 â€” Laporan Penjualan Tenaga Listrik
           </p>
           <p className="flex items-center gap-2">
             <span
@@ -375,9 +377,9 @@ export default function Home() {
             {statusDb?.terhubung
               ? statusDb.supabase
                 ? "Database: Supabase (PostgreSQL)"
-                : "Database: PostgreSQL · Supabase-ready"
+                : "Database: PostgreSQL Â· Supabase-ready"
               : "Database: terputus"}{" "}
-            · Validasi TOTAL = LPB + Pasca
+            Â· Validasi TOTAL = LPB + Pasca
           </p>
         </div>
       </footer>
@@ -418,3 +420,4 @@ export default function Home() {
     </div>
   );
 }
+
